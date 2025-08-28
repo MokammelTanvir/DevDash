@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "DevDash - Developer Dashboard",
+  "version": "1.0",
+  "description": "Developer dashboard new tab page with localhost, AI tools, productivity links, and focus timer.",
+  "chrome_url_overrides": {
+    "newtab": "index.html"
+  },
+  "permissions": [
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://fonts.googleapis.com/*",
+    "https://fonts.gstatic.com/*",
+    "https://assets2.lottiefiles.com/*"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; connect-src 'self' https://assets2.lottiefiles.com;"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}

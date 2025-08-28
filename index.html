@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='0.9em' font-size='90'%3E🚀%3C/text%3E%3C/svg%3E">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevDash | MokammelTanvir</title>
+    <script src="tailwind.min.js"></script>
+    <script src="tailwind-config.js"></script>
+    <script src="tsparticles.bundle.min.js"></script>
+    <script src="lottie-player.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .dark .card-hover:hover {
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+        }
+        .fade-in {
+            animation: fadeIn 0.6s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .search-focus {
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+        .floating-mascot {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 40;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .particles-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        .todo-item {
+            transition: all 0.3s ease;
+        }
+        .todo-item.completed {
+            opacity: 0.6;
+            text-decoration: line-through;
+        }
+        .todo-item:hover {
+            background-color: rgba(79, 70, 229, 0.05);
+        }
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-dark-bg font-sans transition-colors duration-300">
+    <!-- Background Particles -->
+    <div id="tsparticles" class="particles-container"></div>
+    
+    <!-- Floating Coding Mascot -->
+    <div class="floating-mascot">
+        <lottie-player
+            src="https://assets2.lottiefiles.com/packages/lf20_w51pcehl.json"
+            background="transparent"
+            speed="1"
+            style="width: 100px; height: 100px;"
+            loop
+            autoplay>
+        </lottie-player>
+    </div>
+    <!-- Header / Greeting Section -->
+    <header class="fade-in">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-6">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h1 class="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-2 flex items-center" id="greeting-container">
+                        <span id="greeting-prefix">Good Morning, </span>
+                        <span id="editable-name" class="px-1 rounded hover:bg-primary/10 cursor-pointer focus:bg-primary/20 outline-none" tabindex="0">Developer</span>
+                        <input id="name-input" class="hidden px-1 rounded bg-white dark:bg-dark-card text-gray-900 dark:text-white border border-primary focus:outline-none focus:ring-2 focus:ring-primary text-2xl font-bold w-32" type="text" value="Developer" maxlength="32" />
+                        <span id="greeting-emoji" class="ml-1">🚀</span>
+                    </h1>
+                    <p class="text-gray-600 dark:text-gray-400 font-mono text-sm" id="datetime"></p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <!-- Theme Toggle -->
+                    <button id="theme-toggle" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                        <i class="fas fa-moon dark:hidden text-gray-600"></i>
+                        <i class="fas fa-sun hidden dark:block text-yellow-400"></i>
+                    </button>
+                    <!-- Settings Dropdown -->
+                    <div class="relative">
+                        <button id="settings-btn" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                            <i class="fas fa-cog text-gray-600 dark:text-gray-400"></i>
+                        </button>
+                        <div id="theme-dropdown" class="absolute right-0 mt-2 w-36 bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg shadow-lg z-50 hidden">
+                            <button class="w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2 text-gray-700 dark:text-gray-100" data-theme="light">
+                                <i class="fas fa-sun text-yellow-400"></i><span>Light</span>
+                            </button>
+                            <button class="w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2 text-gray-700 dark:text-gray-100" data-theme="dark">
+                                <i class="fas fa-moon text-gray-600"></i><span>Dark</span>
+                            </button>
+                            <button class="w-full text-left px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center space-x-2 text-gray-700 dark:text-gray-100" data-theme="device">
+                                <i class="fas fa-desktop text-blue-500"></i><span>Device</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Motivational Quote -->
+            <div class="bg-gradient-to-r from-primary to-secondary p-4 rounded-lg text-white mb-6">
+                <p class="text-sm font-medium" id="quote">"Code is like humor. When you have to explain it, it's bad." - Cory House</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
+        
+        <!-- Search / Command Bar -->
+        <div class="mb-8 fade-in">
+            <div class="relative max-w-2xl mx-auto">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <i class="fas fa-search text-gray-400"></i>
+                </div>
+                <input type="text" id="search-bar" placeholder="Search links, tools, or anything ..." 
+                       class="block w-full pl-10 pr-3 py-3 border border-gray-300 dark:border-dark-border rounded-lg bg-white dark:bg-dark-card text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
+                <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
+                    <kbd class="bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 px-2 py-1 rounded text-xs font-mono">Enter</kbd>
+                </div>
+            </div>
+            
+            <!-- Social Media Icons -->
+            <div class="flex justify-center items-center space-x-4 mt-4">
+                <a href="https://facebook.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group">
+                    <i class="fab fa-facebook text-blue-600 text-xl group-hover:scale-110 transition-transform"></i>
+                </a>
+                <a href="https://instagram.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-pink-50 dark:hover:bg-pink-900/20 transition-colors group">
+                    <i class="fab fa-instagram text-pink-600 text-xl group-hover:scale-110 transition-transform"></i>
+                </a>
+                <a href="https://linkedin.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group">
+                    <i class="fab fa-linkedin text-blue-700 text-xl group-hover:scale-110 transition-transform"></i>
+                </a>
+                <a href="https://twitter.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group">
+                    <i class="fab fa-twitter text-blue-500 text-xl group-hover:scale-110 transition-transform"></i>
+                </a>
+                <a href="https://discord.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors group">
+                    <i class="fab fa-discord text-indigo-600 text-xl group-hover:scale-110 transition-transform"></i>
+                </a>
+                <a href="https://telegram.org" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group">
+                    <i class="fab fa-telegram text-blue-500 text-xl group-hover:scale-110 transition-transform"></i>
+                </a>
+                <a href="https://whatsapp.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors group">
+                    <i class="fab fa-whatsapp text-green-600 text-xl group-hover:scale-110 transition-transform"></i>
+                </a>
+                <a href="https://www.reddit.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-orange-50 dark:hover:bg-orange-900/20 transition-colors group">
+                    <i class="fab fa-reddit text-orange-600 text-xl group-hover:scale-110 transition-transform"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Quick Links Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-8 mb-8">
+            
+            <!-- Localhost Links -->
+            <section class="fade-in">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <i class="fas fa-server text-primary mr-2"></i>
+                    Localhost Projects
+                </h2>
+                <div class="space-y-3">
+                    <a href="http://localhost:8000" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-red-100 dark:bg-red-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fab fa-laravel text-red-600 dark:text-red-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">Laravel App</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">:8000</p>
+                        </div>
+                    </a>
+                    
+                    <a href="http://localhost:3000" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-green-100 dark:bg-green-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fab fa-vuejs text-green-600 dark:text-green-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">Vue.js App</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">:3000</p>
+                        </div>
+                    </a>
+                    
+                    <a href="http://localhost:5173" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-purple-100 dark:bg-purple-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-bolt text-purple-600 dark:text-purple-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">Vite Dev</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">:5173</p>
+                        </div>
+                    </a>
+                    
+                    <a href="http://localhost:8080" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fab fa-node-js text-blue-600 dark:text-blue-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">Node.js App</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">:8080</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+
+            <!-- AI Tools -->
+            <section class="fade-in">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <i class="fas fa-robot text-secondary mr-2"></i>
+                    AI Tools
+                </h2>
+                <div class="space-y-3">
+                    <a href="https://chat.openai.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-green-100 dark:bg-green-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-comments text-green-600 dark:text-green-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">ChatGPT</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">AI Assistant</p>
+                        </div>
+                    </a>
+                    
+                    <a href="https://claude.ai" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-brain text-orange-600 dark:text-orange-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">Claude</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Anthropic AI</p>
+                        </div>
+                    </a>
+                    
+                    <a href="https://github.com/features/copilot" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-gray-100 dark:bg-gray-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fab fa-github text-gray-600 dark:text-gray-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">GitHub Copilot</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Code Assistant</p>
+                        </div>
+                    </a>
+                    
+                    <a href="https://labs.openai.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-pink-100 dark:bg-pink-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-image text-pink-600 dark:text-pink-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">DALL·E</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">AI Image Generator</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+
+            <!-- Productivity Tools -->
+            <section class="fade-in">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <i class="fas fa-tools text-blue-600 mr-2"></i>
+                    Productivity Tools
+                </h2>
+                <div class="space-y-3">
+                    <a href="https://vscode.dev" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-code text-blue-600 dark:text-blue-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">VS Code Web</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Online Editor</p>
+                        </div>
+                    </a>
+                    
+                    <a href="https://github.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-gray-100 dark:bg-gray-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fab fa-github text-gray-600 dark:text-gray-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">GitHub</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Code Repository</p>
+                        </div>
+                    </a>
+                    
+                    <a href="https://www.notion.so" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-black dark:bg-white rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-sticky-note text-white dark:text-black"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">Notion</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Notes & Docs</p>
+                        </div>
+                    </a>
+                    
+                    <a href="https://web.postman.co" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-satellite-dish text-orange-600 dark:text-orange-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">Postman</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">API Testing</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+
+            <!-- Reference / Learning -->
+            <section class="fade-in">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <i class="fas fa-book text-purple-600 mr-2"></i>
+                    Learning
+                </h2>
+                <div class="space-y-3">
+                    <a href="https://developer.mozilla.org" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fab fa-firefox text-orange-600 dark:text-orange-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">MDN Docs</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Web Reference</p>
+                        </div>
+                    </a>
+                    
+                    <a href="https://stackoverflow.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fab fa-stack-overflow text-orange-600 dark:text-orange-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">Stack Overflow</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Q&A Community</p>
+                        </div>
+                    </a>
+                    
+                    <a href="https://css-tricks.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fab fa-css3-alt text-blue-600 dark:text-blue-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">CSS-Tricks</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">CSS Learning</p>
+                        </div>
+                    </a>
+                    
+                    <a href="https://devdocs.io" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-gray-100 dark:bg-gray-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-file-code text-gray-600 dark:text-gray-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">DevDocs</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">API Reference</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+
+            <!-- Fun / Misc -->
+            <section class="fade-in">
+                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
+                    <i class="fas fa-gamepad text-pink-600 mr-2"></i>
+                    Entertainment 
+                </h2>
+                <div class="space-y-3">
+                    <a href="https://www.youtube.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-red-100 dark:bg-red-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fab fa-youtube text-red-600 dark:text-red-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">YouTube</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Entertainment</p>
+                        </div>
+                    </a>
+                    <a href="https://www.netflix.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-red-100 dark:bg-red-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <svg class="w-6 h-6 text-red-600 dark:text-red-400" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M5.398 0v.006c3.028 8.556 5.37 15.175 8.348 23.596 2.344.058 4.85.398 4.854.398-2.8-7.924-5.923-16.747-8.487-24zm8.489 0v9.63L18.6 22.951c-.043-7.86-.004-15.71.002-22.95zM5.398 1.05V24c.027-.006 3.04.49 4.854.398C8.96 17.446 6.618 10.27 5.398 1.05z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">Netflix</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Movies & Series</p>
+                        </div>
+                    </a>
+                    <a href="https://www.spotify.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-green-100 dark:bg-green-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fab fa-spotify text-green-600 dark:text-green-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">Spotify</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Music Streaming</p>
+                        </div>
+                    </a>
+                    <a href="https://www.kabbik.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
+                        <div class="w-10 h-10 bg-purple-100 dark:bg-purple-900/20 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-headphones text-purple-600 dark:text-purple-400"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 dark:text-white">Kabbik</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">Audiobook</p>
+                        </div>
+                    </a>
+                </div>
+            </section>
+        </div>
+
+        <!-- Bottom Widgets -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            
+            <!-- TODO List (Enhanced Quick Notes) -->
+            <div class="bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border p-4 fade-in">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center justify-between">
+                    <span class="flex items-center">
+                        <i class="fas fa-tasks text-primary mr-2"></i>
+                        TODO List
+                    </span>
+                    <button id="clear-completed" class="text-xs text-gray-500 hover:text-primary transition-colors">
+                        Clear Done
+                    </button>
+                </h3>
+                <div class="mb-3">
+                    <div class="flex">
+                        <input type="text" id="todo-input" placeholder="Add a new task..." 
+                               class="flex-1 p-2 border border-gray-200 dark:border-dark-border rounded-l bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary">
+                        <button id="add-todo" class="px-3 bg-primary text-white rounded-r hover:bg-indigo-600 transition-colors">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="todo-list" class="space-y-2 max-h-32 overflow-y-auto">
+                    <!-- Todo items will be added here -->
+                </div>
+            </div>
+
+            <!-- Pomodoro Timer -->
+            <div class="bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border p-4 fade-in">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center justify-between">
+                    <span class="flex items-center">
+                        <i class="fas fa-clock text-secondary mr-2"></i>
+                        <span id="timer-mode-label">Focus Timer</span>
+                    </span>
+                    <span id="timer-status" class="text-xs px-2 py-1 rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400">Ready</span>
+                </h3>
+                <div class="text-center">
+                    <div class="text-3xl font-mono font-bold mb-2 text-gray-900 dark:text-gray-100" id="timer-display">25:00</div>
+                    <div class="text-sm text-gray-500 dark:text-gray-400 mb-3" id="timer-phase">Click Start to begin focus session</div>
+                    <div class="flex justify-center space-x-2">
+                        <button id="timer-start" class="px-4 py-2 bg-secondary text-white rounded-lg text-sm hover:bg-green-600 transition-colors flex items-center space-x-1">
+                            <i class="fas fa-play"></i>
+                            <span>Start</span>
+                        </button>
+                        <button id="timer-pause" class="px-4 py-2 bg-yellow-500 text-white rounded-lg text-sm hover:bg-yellow-600 transition-colors flex items-center space-x-1">
+                            <i class="fas fa-pause"></i>
+                            <span>Pause</span>
+                        </button>
+                        <button id="timer-reset" class="px-4 py-2 bg-gray-500 text-white rounded-lg text-sm hover:bg-gray-600 transition-colors flex items-center space-x-1">
+                            <i class="fas fa-stop"></i>
+                            <span>Reset</span>
+                        </button>
+                    </div>
+                    <div class="mt-3 flex justify-center space-x-4 text-xs text-gray-500 dark:text-gray-400">
+                        <span>Focus: 25min</span>
+                        <span>Break: 5min</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Weather Widget -->
+            <div class="bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border p-4 fade-in">
+                <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-3 flex items-center">
+                    <i class="fas fa-cloud-sun text-blue-500 mr-2"></i>
+                    Dev Tip
+                </h3>
+                <p class="text-sm text-gray-600 dark:text-gray-400" id="dev-tip">
+                    "Always write code as if the person who ends up maintaining it is a violent psychopath who knows where you live."
+                </p>
+            </div>
+        </div>
+    </main>
+    <!-- Footer Credit -->
+    <footer class="w-full mt-12 py-4 text-center text-gray-500 dark:text-gray-400 text-sm">
+        Developed with <span class="text-red-500">❤️</span> by
+        <a href="https://mokammeltanvir.com" target="_blank" class="text-primary hover:underline font-semibold">MokammelTanvir</a>
+    </footer>
+
+    <!-- Keyboard Shortcuts Modal -->
+    <div id="shortcuts-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white dark:bg-dark-card rounded-lg p-6 max-w-md mx-4">
+            <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Keyboard Shortcuts</h3>
+            <div class="space-y-2 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-gray-600 dark:text-gray-400">Search</span>
+                    <kbd class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">Ctrl+K</kbd>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600 dark:text-gray-400">Toggle Theme</span>
+                    <kbd class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">Ctrl+Shift+T</kbd>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600 dark:text-gray-400">Focus Timer</span>
+                    <kbd class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">Space</kbd>
+                </div>
+            </div>
+            <button id="close-shortcuts" class="mt-4 w-full bg-primary text-white py-2 rounded hover:bg-indigo-600 transition-colors">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
