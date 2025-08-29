@@ -5,34 +5,105 @@ const themeDropdown = document.getElementById('theme-dropdown');
 const html = document.documentElement;
 const themeButtons = themeDropdown ? themeDropdown.querySelectorAll('button[data-theme]') : [];
 
+// Safe localStorage access with error handling
+function safeLocalStorage() {
+    try {
+        return localStorage;
+    } catch (e) {
+        console.log('LocalStorage not available:', e);
+        // Return a mock localStorage object
+        return {
+            getItem: () => null,
+            setItem: () => {},
+            removeItem: () => {},
+            clear: () => {}
+        };
+    }
+}
+
+const storage = safeLocalStorage();
+
+// Global error handling
+window.addEventListener('error', (e) => {
+    console.error('Global error caught:', e.error);
+    showErrorNotification('An error occurred', 'Please refresh the page if issues persist');
+});
+
+window.addEventListener('unhandledrejection', (e) => {
+    console.error('Unhandled promise rejection:', e.reason);
+    showErrorNotification('Network Error', 'Some features may not work properly');
+});
+
+function showErrorNotification(title, message) {
+    const notification = document.createElement('div');
+    notification.className = 'fixed top-4 right-4 bg-red-500 text-white px-4 py-3 rounded-lg shadow-lg z-50 max-w-sm';
+    notification.innerHTML = `
+        <div class="font-semibold">${title}</div>
+        <div class="text-sm opacity-90">${message}</div>
+    `;
+    
+    document.body.appendChild(notification);
+    
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.remove();
+        }
+    }, 5000);
+}
+
 function setTheme(mode) {
     if (mode === 'device') {
-        localStorage.setItem('theme', 'device');
-        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-            html.classList.add('dark');
-        } else {
-            html.classList.remove('dark');
+        try {
+            storage.setItem('theme', 'device');
+            if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                html.classList.add('dark');
+            } else {
+                html.classList.remove('dark');
+            }
+        } catch (e) {
+            console.log('Error setting device theme:', e);
         }
     } else if (mode === 'dark') {
         html.classList.add('dark');
-        localStorage.setItem('theme', 'dark');
+        try {
+            storage.setItem('theme', 'dark');
+        } catch (e) {
+            console.log('Error setting dark theme:', e);
+        }
     } else {
         html.classList.remove('dark');
-        localStorage.setItem('theme', 'light');
+        try {
+            storage.setItem('theme', 'light');
+        } catch (e) {
+            console.log('Error setting light theme:', e);
+        }
     }
 }
 
 // Load saved theme or default to light
-let savedTheme = localStorage.getItem('theme') || 'light';
+let savedTheme = 'light';
+try {
+    savedTheme = storage.getItem('theme') || 'light';
+} catch (e) {
+    console.log('Error loading theme:', e);
+}
 setTheme(savedTheme);
 
 // Listen for system theme changes if device mode
 if (window.matchMedia) {
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-        if (localStorage.getItem('theme') === 'device') {
-            setTheme('device');
-        }
-    });
+    try {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+            try {
+                if (storage.getItem('theme') === 'device') {
+                    setTheme('device');
+                }
+            } catch (err) {
+                console.log('Error checking saved theme:', err);
+            }
+        });
+    } catch (e) {
+        console.log('Error setting up media query listener:', e);
+    }
 }
 
 // Theme toggle button: just toggles dark/light
@@ -83,13 +154,18 @@ function getGreetingParts() {
 }
 
 function updateGreeting() {
-    const [prefix, emoji] = getGreetingParts();
-    greetingPrefix.textContent = prefix;
-    greetingEmoji.textContent = emoji;
-    // Set name from localStorage or default
-    const savedName = localStorage.getItem('dashboardName') || 'Developer';
-    editableName.textContent = savedName;
-    nameInput.value = savedName;
+    try {
+        const [prefix, emoji] = getGreetingParts();
+        if (greetingPrefix) greetingPrefix.textContent = prefix;
+        if (greetingEmoji) greetingEmoji.textContent = emoji;
+        
+        // Set name from localStorage or default
+        const savedName = storage.getItem('dashboardName') || 'Developer';
+        if (editableName) editableName.textContent = savedName;
+        if (nameInput) nameInput.value = savedName;
+    } catch (e) {
+        console.log('Error updating greeting:', e);
+    }
 }
 
 // Inline edit logic
@@ -117,26 +193,37 @@ nameInput.addEventListener('keydown', (e) => {
     }
 });
 function saveName() {
-    let newName = nameInput.value.trim() || 'Developer';
-    editableName.textContent = newName;
-    localStorage.setItem('dashboardName', newName);
-    nameInput.value = newName;
-    nameInput.classList.add('hidden');
-    editableName.classList.remove('hidden');
+    try {
+        let newName = nameInput.value.trim() || 'Developer';
+        if (editableName) editableName.textContent = newName;
+        storage.setItem('dashboardName', newName);
+        if (nameInput) nameInput.value = newName;
+        if (nameInput) nameInput.classList.add('hidden');
+        if (editableName) editableName.classList.remove('hidden');
+    } catch (e) {
+        console.log('Error saving name:', e);
+    }
 }
 
 // Update Date and Time
 function updateDateTime() {
-    const now = new Date();
-    const options = { 
-        weekday: 'long', 
-        year: 'numeric', 
-        month: 'long', 
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-    };
-    document.getElementById('datetime').textContent = now.toLocaleDateString('en-US', options);
+    try {
+        const datetimeElement = document.getElementById('datetime');
+        if (datetimeElement) {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            };
+            datetimeElement.textContent = now.toLocaleDateString('en-US', options);
+        }
+    } catch (e) {
+        console.log('Error updating date/time:', e);
+    }
 }
 
 // Motivational Quotes
@@ -152,9 +239,15 @@ const quotes = [
 ];
 
 function updateQuote() {
-    const quoteElement = document.getElementById('quote');
-    const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
-    quoteElement.textContent = randomQuote;
+    try {
+        const quoteElement = document.getElementById('quote');
+        if (quoteElement) {
+            const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+            quoteElement.textContent = randomQuote;
+        }
+    } catch (e) {
+        console.log('Error updating quote:', e);
+    }
 }
 
 // Dev Tips
@@ -169,9 +262,15 @@ const devTips = [
 ];
 
 function updateDevTip() {
-    const tipElement = document.getElementById('dev-tip');
-    const randomTip = devTips[Math.floor(Math.random() * devTips.length)];
-    tipElement.textContent = randomTip;
+    try {
+        const tipElement = document.getElementById('dev-tip');
+        if (tipElement) {
+            const randomTip = devTips[Math.floor(Math.random() * devTips.length)];
+            tipElement.textContent = randomTip;
+        }
+    } catch (e) {
+        console.log('Error updating dev tip:', e);
+    }
 }
 
 // Search Functionality
@@ -193,10 +292,22 @@ const todoInput = document.getElementById('todo-input');
 const addTodoBtn = document.getElementById('add-todo');
 const todoList = document.getElementById('todo-list');
 const clearCompletedBtn = document.getElementById('clear-completed');
-let todos = JSON.parse(localStorage.getItem('todos')) || [];
+let todos = [];
+
+// Load todos safely
+try {
+    todos = JSON.parse(storage.getItem('todos')) || [];
+} catch (e) {
+    console.log('Error loading todos:', e);
+    todos = [];
+}
 
 function saveTodos() {
-    localStorage.setItem('todos', JSON.stringify(todos));
+    try {
+        storage.setItem('todos', JSON.stringify(todos));
+    } catch (e) {
+        console.log('Error saving todos:', e);
+    }
 }
 
 function createTodoElement(todo, index) {
@@ -288,7 +399,31 @@ const resetBtn = document.getElementById('timer-reset');
 // Simple beep sound function as fallback
 function playBeep() {
     try {
+        // Check if AudioContext is available
+        if (typeof window.AudioContext === 'undefined' && typeof window.webkitAudioContext === 'undefined') {
+            console.log('AudioContext not available');
+            return;
+        }
+        
         const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Check if audioContext is in suspended state and resume it
+        if (audioContext.state === 'suspended') {
+            audioContext.resume().then(() => {
+                createBeepSound(audioContext);
+            }).catch(e => {
+                console.log('Could not resume audio context:', e);
+            });
+        } else {
+            createBeepSound(audioContext);
+        }
+    } catch (e) {
+        console.log('Audio not available:', e);
+    }
+}
+
+function createBeepSound(audioContext) {
+    try {
         const oscillator = audioContext.createOscillator();
         const gainNode = audioContext.createGain();
         
@@ -304,7 +439,7 @@ function playBeep() {
         oscillator.start(audioContext.currentTime);
         oscillator.stop(audioContext.currentTime + 0.5);
     } catch (e) {
-        console.log('Audio not available');
+        console.log('Error creating beep sound:', e);
     }
 }
 
@@ -336,25 +471,62 @@ function updateTimerUI() {
 }
 
 function showNotification(title, message) {
-    // Try to show browser notification
-    if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification(title, {
-            body: message,
-            icon: '/favicon.ico'
-        });
-    } else if ('Notification' in window && Notification.permission !== 'denied') {
-        Notification.requestPermission().then(permission => {
-            if (permission === 'granted') {
+    // Try to show browser notification with better error handling
+    try {
+        if ('Notification' in window) {
+            if (Notification.permission === 'granted') {
                 new Notification(title, {
                     body: message,
-                    icon: '/favicon.ico'
+                    icon: 'icon48.png',
+                    silent: false
                 });
+            } else if (Notification.permission === 'default') {
+                Notification.requestPermission().then(permission => {
+                    if (permission === 'granted') {
+                        new Notification(title, {
+                            body: message,
+                            icon: 'icon48.png',
+                            silent: false
+                        });
+                    } else {
+                        console.log('Notification permission denied');
+                        showFallbackNotification(title, message);
+                    }
+                }).catch(e => {
+                    console.log('Error requesting notification permission:', e);
+                    showFallbackNotification(title, message);
+                });
+            } else {
+                console.log('Notification permission denied');
+                showFallbackNotification(title, message);
             }
-        });
+        } else {
+            console.log('Notifications not supported');
+            showFallbackNotification(title, message);
+        }
+    } catch (e) {
+        console.log('Error showing notification:', e);
+        showFallbackNotification(title, message);
     }
+}
+
+function showFallbackNotification(title, message) {
+    // Show a visual notification in the UI instead of alert
+    const notification = document.createElement('div');
+    notification.className = 'fixed top-4 right-4 bg-primary text-white px-4 py-3 rounded-lg shadow-lg z-50 max-w-sm';
+    notification.innerHTML = `
+        <div class="font-semibold">${title}</div>
+        <div class="text-sm opacity-90">${message}</div>
+    `;
     
-    // Also show alert as fallback
-    alert(`${title}\n${message}`);
+    document.body.appendChild(notification);
+    
+    // Remove after 4 seconds
+    setTimeout(() => {
+        if (notification.parentNode) {
+            notification.remove();
+        }
+    }, 4000);
 }
 
 function startTimer() {
@@ -453,79 +625,110 @@ document.addEventListener('keydown', (e) => {
 
 // Background Particles
 function initParticles() {
-    if (typeof tsParticles !== 'undefined') {
-        tsParticles.load("tsparticles", {
-            background: {
-                color: {
-                    value: "transparent",
+    try {
+        if (typeof tsParticles !== 'undefined' && tsParticles.load) {
+            tsParticles.load("tsparticles", {
+                background: {
+                    color: {
+                        value: "transparent",
+                    },
                 },
-            },
-            fpsLimit: 120,
-            interactivity: {
-                events: {
-                    onClick: {
+                fpsLimit: 120,
+                interactivity: {
+                    events: {
+                        onClick: {
+                            enable: true,
+                            mode: "push",
+                        },
+                        onHover: {
+                            enable: true,
+                            mode: "repulse",
+                        },
+                        resize: true,
+                    },
+                    modes: {
+                        push: {
+                            quantity: 4,
+                        },
+                        repulse: {
+                            distance: 100,
+                            duration: 0.4,
+                        },
+                    },
+                },
+                particles: {
+                    color: {
+                        value: "#4F46E5",
+                    },
+                    links: {
+                        color: "#4F46E5",
+                        distance: 150,
                         enable: true,
-                        mode: "push",
+                        opacity: 0.2,
+                        width: 1,
                     },
-                    onHover: {
+                    collisions: {
                         enable: true,
-                        mode: "repulse",
                     },
-                    resize: true,
-                },
-                modes: {
-                    push: {
-                        quantity: 4,
-                    },
-                    repulse: {
-                        distance: 100,
-                        duration: 0.4,
-                    },
-                },
-            },
-            particles: {
-                color: {
-                    value: "#4F46E5",
-                },
-                links: {
-                    color: "#4F46E5",
-                    distance: 150,
-                    enable: true,
-                    opacity: 0.2,
-                    width: 1,
-                },
-                collisions: {
-                    enable: true,
-                },
-                move: {
-                    direction: "none",
-                    enable: true,
-                    outModes: {
-                        default: "bounce",
-                    },
-                    random: false,
-                    speed: 1,
-                    straight: false,
-                },
-                number: {
-                    density: {
+                    move: {
+                        direction: "none",
                         enable: true,
-                        area: 800,
+                        outModes: {
+                            default: "bounce",
+                        },
+                        random: false,
+                        speed: 1,
+                        straight: false,
                     },
-                    value: 40,
+                    number: {
+                        density: {
+                            enable: true,
+                            area: 800,
+                        },
+                        value: 40,
+                    },
+                    opacity: {
+                        value: 0.3,
+                    },
+                    shape: {
+                        type: "circle",
+                    },
+                    size: {
+                        value: { min: 1, max: 3 },
+                    },
                 },
-                opacity: {
-                    value: 0.3,
-                },
-                shape: {
-                    type: "circle",
-                },
-                size: {
-                    value: { min: 1, max: 3 },
-                },
-            },
-            detectRetina: true,
-        });
+                detectRetina: true,
+            }).catch(e => {
+                console.log('Error initializing particles:', e);
+            });
+        } else {
+            console.log('tsParticles library not loaded');
+        }
+    } catch (e) {
+        console.log('Error in initParticles:', e);
+    }
+}
+
+// Lottie Animation Error Handling
+function initLottieAnimation() {
+    try {
+        const lottiePlayer = document.querySelector('lottie-player');
+        if (lottiePlayer) {
+            lottiePlayer.addEventListener('error', (e) => {
+                console.log('Lottie animation failed to load:', e);
+                // Hide the mascot if animation fails
+                const mascot = document.getElementById('floating-mascot');
+                if (mascot) {
+                    mascot.style.display = 'none';
+                }
+            });
+            
+            lottiePlayer.addEventListener('ready', () => {
+                console.log('Lottie animation loaded successfully');
+            });
+        }
+    } catch (e) {
+        console.log('Error initializing Lottie animation:', e);
     }
 }
 
@@ -535,59 +738,95 @@ const observerOptions = {
     rootMargin: '0px 0px -50px 0px'
 };
 
-const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.style.opacity = '1';
-            entry.target.style.transform = 'translateY(0)';
-        }
-    });
-}, observerOptions);
+let observer;
+try {
+    observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, observerOptions);
+} catch (e) {
+    console.log('IntersectionObserver not supported:', e);
+    // Fallback: show all elements immediately
+    observer = {
+        observe: function() {},
+        disconnect: function() {}
+    };
+}
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', () => {
     console.log('Dashboard initializing...');
     
-    updateGreeting();
-    updateDateTime();
-    updateQuote();
-    updateDevTip();
-    
-    // Initialize timer
-    if (timerDisplay) {
-        updateTimerDisplay();
-        updateTimerUI();
-        console.log('Timer initialized');
+    try {
+        updateGreeting();
+        updateDateTime();
+        updateQuote();
+        updateDevTip();
+        
+        // Initialize timer
+        if (timerDisplay) {
+            updateTimerDisplay();
+            updateTimerUI();
+            console.log('Timer initialized');
+        }
+        
+        // Initialize todos
+        if (todoList) {
+            renderTodos();
+            console.log('TODO list initialized');
+        }
+        
+        // Initialize particles with delay to ensure libraries are loaded
+        setTimeout(() => {
+            initParticles();
+        }, 100);
+        
+        // Initialize Lottie animation with error handling
+        setTimeout(() => {
+            initLottieAnimation();
+        }, 200);
+        
+        // Request notification permission (only if in secure context)
+        if ('Notification' in window && Notification.permission === 'default' && window.isSecureContext) {
+            Notification.requestPermission().catch(e => {
+                console.log('Could not request notification permission:', e);
+            });
+        }
+        
+        // Update greeting on time change
+        setInterval(updateGreeting, 60000);
+        // Update time every minute
+        setInterval(updateDateTime, 60000);
+        // Update quote every hour
+        setInterval(updateQuote, 3600000);
+        // Update dev tip every 30 minutes
+        setInterval(updateDevTip, 1800000);
+        
+        // Add fade-in animations with error handling
+        const fadeElements = document.querySelectorAll('.fade-in');
+        if (fadeElements.length > 0) {
+            fadeElements.forEach(el => {
+                if (el && el.style) {
+                    el.style.opacity = '0';
+                    el.style.transform = 'translateY(20px)';
+                    el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+                    if (observer && observer.observe) {
+                        observer.observe(el);
+                    } else {
+                        // Fallback: show immediately
+                        el.style.opacity = '1';
+                        el.style.transform = 'translateY(0)';
+                    }
+                }
+            });
+        }
+        
+        console.log('Dashboard initialization complete');
+    } catch (e) {
+        console.error('Error during dashboard initialization:', e);
     }
-    
-    // Initialize todos
-    if (todoList) {
-        renderTodos();
-        console.log('TODO list initialized');
-    }
-    
-    // Initialize particles
-    initParticles();
-    
-    // Request notification permission
-    if ('Notification' in window && Notification.permission === 'default') {
-        Notification.requestPermission();
-    }
-    
-    // Update greeting on time change
-    setInterval(updateGreeting, 60000);
-    // Update time every minute
-    setInterval(updateDateTime, 60000);
-    // Update quote every hour
-    setInterval(updateQuote, 3600000);
-    // Update dev tip every 30 minutes
-    setInterval(updateDevTip, 1800000);
-    
-    // Add fade-in animations
-    document.querySelectorAll('.fade-in').forEach(el => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(20px)';
-        el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-        observer.observe(el);
-    });
 });

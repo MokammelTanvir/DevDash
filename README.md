@@ -12,6 +12,7 @@ A beautiful, feature-rich Chrome extension that replaces your new tab page with 
 - **🎯 Productivity Hub** - Links to essential developer resources
 - **✨ Animations** - Smooth particles background and Lottie animations
 - **📱 Responsive** - Works perfectly on all screen sizes
+- **🛡️ Error Handling** - Comprehensive error recovery and graceful degradation
 
 ## 🛠️ Tech Stack
 
@@ -29,18 +30,101 @@ A beautiful, feature-rich Chrome extension that replaces your new tab page with 
 4. Click "Load unpacked" and select the project folder
 5. Open a new tab to see DevDash!
 
-## 📁 Project Structure
+## � Troubleshooting
+
+### Common Issues and Solutions
+
+#### Extension Not Loading
+
+- Ensure all files are in the same directory
+- Check that `manifest.json` is present and valid
+- Try disabling and re-enabling the extension
+
+#### Console Errors
+
+Most errors are handled gracefully, but if you see persistent errors:
+
+1. **Content Security Policy (CSP) Errors**
+
+   - These are usually harmless and handled by the extension
+   - External resources may occasionally fail to load
+
+2. **LocalStorage Errors**
+
+   - The extension includes fallbacks for storage issues
+   - Your settings may reset but functionality will continue
+
+3. **Animation/Lottie Errors**
+
+   - If the floating mascot doesn't appear, it's likely a network issue
+   - The extension will hide the mascot automatically if it fails to load
+
+4. **Notification Errors**
+   - Grant notification permissions for timer alerts
+   - If notifications fail, visual alerts will be shown instead
+
+#### Performance Issues
+
+- Disable particle animations if needed (they auto-adjust based on device capability)
+- The extension is optimized for performance with error boundaries
+
+#### Features Not Working
+
+1. **Timer Issues**
+
+   - Check browser permissions for notifications
+   - Audio context may need user interaction to initialize
+
+2. **Theme Not Saving**
+
+   - Ensure localStorage is enabled in your browser
+   - Try clearing extension data and reloading
+
+3. **Links Not Opening**
+   - Check popup blockers
+   - Ensure you have internet connection for external links
+
+### Testing Your Extension
+
+Open `test.html` in your browser to run diagnostic tests:
+
+```bash
+# Navigate to the extension directory
+cd /path/to/DevDash
+
+# Open test page in browser
+open test.html
+```
+
+The test page will check:
+
+- ✅ LocalStorage functionality
+- ✅ Notification permissions
+- ✅ Theme toggling
+- ✅ Timer calculations
+- ✅ TODO functionality
+
+### Error Logging
+
+The extension includes comprehensive error logging. Check the browser console (F12) for detailed error information:
+
+1. **Open Developer Tools** (F12)
+2. **Navigate to Console tab**
+3. **Look for "DevDash" prefixed messages**
+
+## �📁 Project Structure
 
 ```
 DevDash/
 ├── manifest.json          # Chrome extension configuration
 ├── index.html             # Main dashboard interface
-├── script.js              # Core functionality
+├── script.js              # Core functionality with error handling
 ├── tailwind-config.js     # TailwindCSS configuration
 ├── tailwind.min.js        # TailwindCSS CDN
 ├── tsparticles.bundle.min.js  # Particle animations
 ├── lottie-player.js       # Lottie animations
 ├── fontawesome.min.css    # FontAwesome icons (local backup)
+├── test.html              # Diagnostic test page
 ├── icon*.png              # Extension icons
 └── README.md              # This file
 ```
@@ -50,6 +134,7 @@ DevDash/
 - **Theme**: Auto-detects system preference, manual toggle available
 - **Timer**: Customizable Pomodoro timer (25/5 minute default)
 - **Links**: Easy to modify in the HTML for your specific needs
+- **Error Recovery**: Automatic fallbacks for failed features
 
 ## 🔧 Development
 
@@ -58,6 +143,7 @@ The extension is built with modern web technologies and follows Chrome Extension
 - **CSP Compliant**: All scripts and resources load securely
 - **Local First**: Most assets are bundled locally for offline use
 - **Performance Optimized**: Minimal resource usage
+- **Error Resilient**: Comprehensive error handling and graceful degradation
 
 ## 🎯 Features Breakdown
 
@@ -65,8 +151,9 @@ The extension is built with modern web technologies and follows Chrome Extension
 
 - 25-minute focus sessions
 - 5-minute break periods
-- Browser notifications
+- Browser notifications with fallbacks
 - Visual progress indicator
+- Audio alerts (when permitted)
 
 ### Theme Management
 
@@ -74,6 +161,7 @@ The extension is built with modern web technologies and follows Chrome Extension
 - Dark mode
 - System preference sync
 - Smooth transitions
+- Persistent storage with fallbacks
 
 ### Quick Access Links
 
@@ -81,6 +169,31 @@ The extension is built with modern web technologies and follows Chrome Extension
 - AI tools (ChatGPT, Claude, Copilot)
 - Developer resources (GitHub, Stack Overflow, etc.)
 - Productivity tools
+
+### Error Handling
+
+- Global error catching
+- LocalStorage fallbacks
+- Network failure recovery
+- Animation error boundaries
+- User-friendly error notifications
+
+## 🐛 Known Issues
+
+1. **External Animation Loading** - The Lottie animation may occasionally fail to load due to network issues (handled gracefully)
+2. **Font Loading** - Google Fonts may load slowly on first visit
+3. **Particle Performance** - May impact performance on older devices (automatically optimized)
+4. **Tailwind CDN Warning** - Console may show production warning (suppressed, safe to ignore for development)
+
+## 🔄 Recent Fixes
+
+- ✅ Improved Content Security Policy
+- ✅ Enhanced error handling for all features
+- ✅ Better LocalStorage fallbacks
+- ✅ Notification permission handling
+- ✅ Animation error boundaries
+- ✅ Performance optimizations
+- ✅ Comprehensive test suite
 
 ## 📝 License
 
@@ -92,8 +205,8 @@ MIT License - feel free to modify and distribute!
 
 - Professional Developer Dashboard
 - Productivity-focused design
-- Modern web technologies
+- Modern web technologies with robust error handling
 
 ---
 
-_Replace your boring new tab with a powerful developer dashboard! 🚀_
+_Replace your boring new tab with a powerful, reliable developer dashboard! 🚀_

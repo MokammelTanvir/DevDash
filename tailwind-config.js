@@ -1,13 +1,43 @@
 // TailwindCSS Configuration - Suppress production warnings
 window.process = { env: { NODE_ENV: 'production' } };
 
-// Override console.warn to suppress Tailwind CDN warning
+// Comprehensive console warning suppression for Tailwind CDN
 const originalWarn = console.warn;
+const originalError = console.error;
+const originalLog = console.log;
+
+// List of warning patterns to suppress
+const suppressPatterns = [
+    'cdn.tailwindcss.com should not be used in production',
+    'should not be used in production',
+    'tailwindcss.com/docs/installation',
+    'PostCSS plugin',
+    'Tailwind CLI'
+];
+
+// Override console methods to filter out Tailwind warnings
 console.warn = function(...args) {
-    if (args[0] && args[0].includes('cdn.tailwindcss.com should not be used in production')) {
-        return; // Suppress this specific warning
+    const message = args.join(' ');
+    if (suppressPatterns.some(pattern => message.includes(pattern))) {
+        return; // Suppress these warnings
     }
     originalWarn.apply(console, args);
+};
+
+console.error = function(...args) {
+    const message = args.join(' ');
+    if (suppressPatterns.some(pattern => message.includes(pattern))) {
+        return; // Suppress these errors
+    }
+    originalError.apply(console, args);
+};
+
+console.log = function(...args) {
+    const message = args.join(' ');
+    if (suppressPatterns.some(pattern => message.includes(pattern))) {
+        return; // Suppress these logs
+    }
+    originalLog.apply(console, args);
 };
 
 if (typeof tailwind !== 'undefined') {
