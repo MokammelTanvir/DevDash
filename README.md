@@ -129,7 +129,7 @@ DevDash/
 ## ⚙️ Configuration
 
 - **Theme**: Auto-detects system preference, manual toggle available
-- **Timer**: Customizable Pomodoro timer (25/5 minute default)
+- **Timer**: Customizable Pomodoro timer (25/5/15 min default, full focus → break → long-break cycle)
 - **Links**: Easy to modify in the HTML for your specific needs
 - **Error Recovery**: Automatic fallbacks for failed features
 
@@ -181,16 +181,15 @@ The extension is built with modern web technologies and follows Chrome Extension
 1. **External Animation Loading** - The Lottie animation may occasionally fail to load due to network issues (handled gracefully)
 2. **Font Loading** - Google Fonts may load slowly on first visit
 3. **Particle Performance** - May impact performance on older devices (automatically optimized)
+4. **Chrome's own NTP attribution bar** - Since v1.1, Chrome shows a native "DevDash · Customize Chrome" bar at the bottom on any extension that overrides the New Tab page. This is Chrome's own anti-hijacking UI (not part of this extension) and can't be removed via extension code; if it bothers you, disable it yourself via `chrome://flags` → search "footer" → Disabled.
 
-## 🔄 Recent Fixes
+## 🔄 Changelog
 
-- ✅ Improved Content Security Policy
-- ✅ Enhanced error handling for all features
-- ✅ Better LocalStorage fallbacks
-- ✅ Notification permission handling
-- ✅ Animation error boundaries
-- ✅ Performance optimizations
-- ✅ Comprehensive test suite
+- **v1.4** - Fixed a dead Google Meet icon URL (now served from Google's own CDN)
+- **v1.3** - Replaced the Tailwind Play CDN (runtime JIT compiler + console warning) with a precompiled production `tailwind-output.css`
+- **v1.2** - Full Pomodoro cycles (short + long breaks) with user-configurable durations via a settings panel on the timer card
+- **v1.1** - Background-capable Pomodoro timer (`chrome.alarms` + `background.js`), cross-device sync (`chrome.storage.sync`) for theme/name/todos, and per-section custom links
+- **v1.0** - Initial release: added MIT LICENSE, removed dead files and an unused `notifications` permission, fixed a Space-key shortcut bug, and defaulted new installs to the OS theme instead of always-light
 
 ## 📝 License
 
