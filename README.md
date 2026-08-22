@@ -1,8 +1,6 @@
 # 🚀 DevDash - Developer Dashboard
 
-A beautiful, feature-rich Chrome extension: click the toolbar icon for a developer-focused dashboard popup.
-
-> **Note:** DevDash used to override the New Tab page. It's now a toolbar popup instead, so it no longer opens automatically on every new tab — click the extension icon to open it. This trade avoids Chrome's native "New tab page controlled by DevDash" attribution bar and its "Customize Chrome" button, which Chrome always overlays on any New Tab override and which no extension can remove or hide.
+A beautiful, feature-rich Chrome extension that replaces your new tab page with a developer-focused dashboard.
 
 ## ✨ Features
 
@@ -32,7 +30,7 @@ A beautiful, feature-rich Chrome extension: click the toolbar icon for a develop
 2. Open Chrome and go to `chrome://extensions/`
 3. Enable "Developer mode" in the top right
 4. Click "Load unpacked" and select the project folder
-5. Click the DevDash icon in the toolbar to open it (pin it via the puzzle-piece icon for one-click access)
+5. Open a new tab to see DevDash!
 
 `tailwind-output.css` is committed to the repo, so this works out of the box — you only need the build step below if you change which Tailwind classes are used.
 
@@ -150,7 +148,7 @@ The extension is built with modern web technologies and follows Chrome Extension
 
 - Full Pomodoro cycle: focus sessions, short breaks, and a long break every N sessions (default 25/5/15 min, every 4 sessions)
 - Durations and cycle length are user-configurable via the ⚙️ button on the timer card, synced across devices
-- Runs in the background via `chrome.alarms` + a service worker (`background.js`), so a session still completes and notifies you even after you close the popup
+- Runs in the background via `chrome.alarms` + a service worker (`background.js`), so a session still completes and notifies you even if the newtab page is closed
 - Falls back to a fully local, page-only timer when `chrome.alarms` isn't available (e.g. previewing `index.html` outside an installed extension)
 - Browser notifications with fallbacks, audio alerts (when permitted), visual progress indicator, and a session counter for the current cycle
 
@@ -208,4 +206,4 @@ MIT License - feel free to modify and distribute!
 
 ---
 
-_A powerful, reliable developer dashboard, one click away. 🚀_
+_Replace your boring new tab with a powerful, reliable developer dashboard! 🚀_
