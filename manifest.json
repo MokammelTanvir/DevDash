@@ -6,9 +6,6 @@
   "chrome_url_overrides": {
     "newtab": "index.html"
   },
-  "permissions": [
-    "notifications"
-  ],
   "host_permissions": [
     "https://fonts.googleapis.com/*",
     "https://fonts.gstatic.com/*",

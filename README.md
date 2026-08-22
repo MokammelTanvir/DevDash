@@ -84,26 +84,6 @@ Most errors are handled gracefully, but if you see persistent errors:
    - Check popup blockers
    - Ensure you have internet connection for external links
 
-### Testing Your Extension
-
-Open `test.html` in your browser to run diagnostic tests:
-
-```bash
-# Navigate to the extension directory
-cd /path/to/DevDash
-
-# Open test page in browser
-open test.html
-```
-
-The test page will check:
-
-- ✅ LocalStorage functionality
-- ✅ Notification permissions
-- ✅ Theme toggling
-- ✅ Timer calculations
-- ✅ TODO functionality
-
 ### Error Logging
 
 The extension includes comprehensive error logging. Check the browser console (F12) for detailed error information:
@@ -123,9 +103,8 @@ DevDash/
 ├── tailwind.min.js        # TailwindCSS CDN
 ├── tsparticles.bundle.min.js  # Particle animations
 ├── lottie-player.js       # Lottie animations
-├── fontawesome.min.css    # FontAwesome icons (local backup)
-├── test.html              # Diagnostic test page
 ├── icon*.png              # Extension icons
+├── LICENSE                # MIT License
 └── README.md              # This file
 ```
 

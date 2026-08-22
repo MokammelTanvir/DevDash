@@ -612,8 +612,9 @@ document.addEventListener('keydown', (e) => {
         themeToggle.click();
     }
     
-    // Space for timer toggle (when not in input fields)
-    if (e.key === ' ' && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
+    // Space for timer toggle (when not interacting with a focusable UI element)
+    const interactiveTags = ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'];
+    if (e.key === ' ' && !interactiveTags.includes(e.target.tagName) && !e.target.isContentEditable) {
         e.preventDefault();
         if (isRunning) {
             pauseTimer();
