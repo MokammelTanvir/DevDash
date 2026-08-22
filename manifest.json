@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "DevDash - Developer Dashboard",
+  "name": "DevDash",
   "version": "1.3",
   "description": "Developer dashboard new tab page with localhost, AI tools, productivity links, a background-capable focus timer, and cross-device sync.",
   "chrome_url_overrides": {
