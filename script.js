@@ -120,7 +120,7 @@ function setTheme(mode, persist = true) {
 }
 
 // Load saved theme instantly from the local cache, then reconcile from sync
-let savedTheme = localGet('theme', 'light');
+let savedTheme = localGet('theme', 'device');
 setTheme(savedTheme, false);
 reconcileFromSync('theme', (val) => setTheme(val, false));
 
@@ -128,7 +128,7 @@ reconcileFromSync('theme', (val) => setTheme(val, false));
 if (window.matchMedia) {
     try {
         window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-            if (localGet('theme', 'light') === 'device') {
+            if (localGet('theme', 'device') === 'device') {
                 setTheme('device', false);
             }
         });
