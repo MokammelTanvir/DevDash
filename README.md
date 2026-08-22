@@ -45,7 +45,7 @@ npm run build:css
 
 This regenerates `tailwind-output.css` from `tailwind-input.css` using the config in `tailwind.config.js`. Commit the updated `tailwind-output.css` — the extension itself needs no Node/build step at runtime.
 
-## � Troubleshooting
+## 🔍 Troubleshooting
 
 ### Common Issues and Solutions
 
@@ -107,7 +107,7 @@ The extension includes comprehensive error logging. Check the browser console (F
 2. **Navigate to Console tab**
 3. **Look for "DevDash" prefixed messages**
 
-## �📁 Project Structure
+## 📁 Project Structure
 
 ```
 DevDash/
