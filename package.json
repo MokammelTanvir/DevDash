@@ -1,0 +1,12 @@
+{
+  "name": "devdash",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Build tooling for the DevDash Chrome extension (compiles Tailwind CSS ahead of time instead of using the browser CDN/JIT compiler).",
+  "scripts": {
+    "build:css": "tailwindcss -i ./tailwind-input.css -o ./tailwind-output.css --minify"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.0"
+  }
+}

@@ -19,7 +19,7 @@ A beautiful, feature-rich Chrome extension that replaces your new tab page with 
 ## 🛠️ Tech Stack
 
 - **Frontend**: HTML5, CSS3, JavaScript (ES6+)
-- **Styling**: TailwindCSS with custom configuration
+- **Styling**: TailwindCSS, precompiled to a static `tailwind-output.css` via the Tailwind CLI (no runtime CDN/JIT compiler)
 - **Icons**: FontAwesome 6.4.0
 - **Animations**: tsParticles, Lottie Player
 - **Fonts**: Inter, Fira Code
@@ -31,6 +31,19 @@ A beautiful, feature-rich Chrome extension that replaces your new tab page with 
 3. Enable "Developer mode" in the top right
 4. Click "Load unpacked" and select the project folder
 5. Open a new tab to see DevDash!
+
+`tailwind-output.css` is committed to the repo, so this works out of the box — you only need the build step below if you change which Tailwind classes are used.
+
+## 🏗️ Building the CSS
+
+The project ships a precompiled `tailwind-output.css` instead of loading the Tailwind Play CDN at runtime (that CDN script recompiles on every page load and is explicitly unsupported for production). If you add or change Tailwind classes in `index.html` or `script.js`, rebuild it:
+
+```bash
+npm install
+npm run build:css
+```
+
+This regenerates `tailwind-output.css` from `tailwind-input.css` using the config in `tailwind.config.js`. Commit the updated `tailwind-output.css` — the extension itself needs no Node/build step at runtime.
 
 ## � Troubleshooting
 
@@ -102,8 +115,10 @@ DevDash/
 ├── background.js          # Service worker: background timer alarms + notifications
 ├── index.html             # Main dashboard interface
 ├── script.js              # Core functionality with error handling
-├── tailwind-config.js     # TailwindCSS configuration
-├── tailwind.min.js        # TailwindCSS CDN
+├── tailwind-output.css    # Precompiled Tailwind CSS (committed, used at runtime)
+├── tailwind-input.css     # Tailwind CLI source (@tailwind directives only)
+├── tailwind.config.js     # Tailwind CLI build config (build-time only)
+├── package.json           # Dev-only tooling (Tailwind CLI)
 ├── tsparticles.bundle.min.js  # Particle animations
 ├── lottie-player.js       # Lottie animations
 ├── icon*.png              # Extension icons
@@ -166,7 +181,6 @@ The extension is built with modern web technologies and follows Chrome Extension
 1. **External Animation Loading** - The Lottie animation may occasionally fail to load due to network issues (handled gracefully)
 2. **Font Loading** - Google Fonts may load slowly on first visit
 3. **Particle Performance** - May impact performance on older devices (automatically optimized)
-4. **Tailwind CDN Warning** - Console may show production warning (suppressed, safe to ignore for development)
 
 ## 🔄 Recent Fixes
 
