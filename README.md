@@ -131,10 +131,11 @@ The extension is built with modern web technologies and follows Chrome Extension
 
 ### Timer System
 
-- 25-minute focus sessions, 5-minute break periods
+- Full Pomodoro cycle: focus sessions, short breaks, and a long break every N sessions (default 25/5/15 min, every 4 sessions)
+- Durations and cycle length are user-configurable via the ⚙️ button on the timer card, synced across devices
 - Runs in the background via `chrome.alarms` + a service worker (`background.js`), so a session still completes and notifies you even if the newtab page is closed
 - Falls back to a fully local, page-only timer when `chrome.alarms` isn't available (e.g. previewing `index.html` outside an installed extension)
-- Browser notifications with fallbacks, audio alerts (when permitted), visual progress indicator
+- Browser notifications with fallbacks, audio alerts (when permitted), visual progress indicator, and a session counter for the current cycle
 
 ### Theme Management
 

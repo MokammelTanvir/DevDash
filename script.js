@@ -544,27 +544,110 @@ function initAddLinkForms() {
 }
 
 // ---- Enhanced Pomodoro Timer (background-capable via chrome.alarms) ----
-const FOCUS_SECONDS = 25 * 60;
-const BREAK_SECONDS = 5 * 60;
 const TIMER_ALARM_NAME = 'devdash-pomodoro';
 const TIMER_STATE_KEY = 'devdashTimerState';
+const TIMER_SETTINGS_KEY = 'devdashTimerSettings';
+const DEFAULT_TIMER_SETTINGS = { focus: 25, break: 5, longBreak: 15, cycle: 4 };
 const hasChromeAlarms = typeof chrome !== 'undefined' && !!chrome.alarms;
 
+function clampInt(val, min, max, fallback) {
+    const n = parseInt(val, 10);
+    if (Number.isNaN(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+}
+
+function clampSettings(s) {
+    return {
+        focus: clampInt(s.focus, 1, 180, DEFAULT_TIMER_SETTINGS.focus),
+        break: clampInt(s.break, 1, 60, DEFAULT_TIMER_SETTINGS.break),
+        longBreak: clampInt(s.longBreak, 1, 120, DEFAULT_TIMER_SETTINGS.longBreak),
+        cycle: clampInt(s.cycle, 1, 12, DEFAULT_TIMER_SETTINGS.cycle)
+    };
+}
+
+let timerSettings = clampSettings(Object.assign({}, DEFAULT_TIMER_SETTINGS, localGet(TIMER_SETTINGS_KEY, {})));
+
 let timerInterval;
-let timeLeft = FOCUS_SECONDS;
+let currentMode = 'focus'; // 'focus' | 'break' | 'longBreak'
+let cycleCount = 0; // completed focus sessions in the current cycle
+let timeLeft = timerSettings.focus * 60;
 let isRunning = false;
-let currentMode = 'focus'; // 'focus' or 'break'
 
 const timerDisplay = document.getElementById('timer-display');
 const timerModeLabel = document.getElementById('timer-mode-label');
 const timerStatus = document.getElementById('timer-status');
 const timerPhase = document.getElementById('timer-phase');
+const timerCycleInfo = document.getElementById('timer-cycle-info');
+const timerDurationSummary = document.getElementById('timer-duration-summary');
 const startBtn = document.getElementById('timer-start');
 const pauseBtn = document.getElementById('timer-pause');
 const resetBtn = document.getElementById('timer-reset');
+const timerSettingsBtn = document.getElementById('timer-settings-btn');
+const timerSettingsPanel = document.getElementById('timer-settings-panel');
+const settingFocusInput = document.getElementById('setting-focus-min');
+const settingBreakInput = document.getElementById('setting-break-min');
+const settingLongBreakInput = document.getElementById('setting-longbreak-min');
+const settingCycleInput = document.getElementById('setting-cycle-count');
+const timerSettingsSaveBtn = document.getElementById('timer-settings-save');
+const timerSettingsCancelBtn = document.getElementById('timer-settings-cancel');
 
 function durationFor(mode) {
-    return mode === 'focus' ? FOCUS_SECONDS : BREAK_SECONDS;
+    if (mode === 'focus') return timerSettings.focus * 60;
+    if (mode === 'longBreak') return timerSettings.longBreak * 60;
+    return timerSettings.break * 60; // 'break'
+}
+
+// Pure phase-transition logic, mirrored in background.js since a service
+// worker can't import from the page script.
+function advancePhase(finishedMode, count, settings) {
+    if (finishedMode === 'focus') {
+        const nextCount = count + 1;
+        if (nextCount >= settings.cycle) {
+            return { nextMode: 'longBreak', nextCycleCount: nextCount };
+        }
+        return { nextMode: 'break', nextCycleCount: nextCount };
+    }
+    if (finishedMode === 'longBreak') {
+        return { nextMode: 'focus', nextCycleCount: 0 };
+    }
+    return { nextMode: 'focus', nextCycleCount: count }; // finished a short break
+}
+
+function fillSettingsForm() {
+    if (settingFocusInput) settingFocusInput.value = timerSettings.focus;
+    if (settingBreakInput) settingBreakInput.value = timerSettings.break;
+    if (settingLongBreakInput) settingLongBreakInput.value = timerSettings.longBreak;
+    if (settingCycleInput) settingCycleInput.value = timerSettings.cycle;
+}
+
+if (timerSettingsBtn && timerSettingsPanel) {
+    timerSettingsBtn.addEventListener('click', () => {
+        fillSettingsForm();
+        timerSettingsPanel.classList.toggle('hidden');
+    });
+}
+if (timerSettingsCancelBtn && timerSettingsPanel) {
+    timerSettingsCancelBtn.addEventListener('click', () => {
+        timerSettingsPanel.classList.add('hidden');
+    });
+}
+if (timerSettingsSaveBtn && timerSettingsPanel) {
+    timerSettingsSaveBtn.addEventListener('click', () => {
+        timerSettings = clampSettings({
+            focus: settingFocusInput.value,
+            break: settingBreakInput.value,
+            longBreak: settingLongBreakInput.value,
+            cycle: settingCycleInput.value
+        });
+        saveValue(TIMER_SETTINGS_KEY, timerSettings);
+        timerSettingsPanel.classList.add('hidden');
+
+        if (!isRunning) {
+            timeLeft = durationFor(currentMode);
+            updateTimerDisplay();
+        }
+        updateTimerUI();
+    });
 }
 
 async function persistTimerState(state) {
@@ -637,29 +720,65 @@ function createBeepSound(audioContext) {
     }
 }
 
+const TIMER_MODE_META = {
+    focus: {
+        label: 'Focus Timer',
+        running: 'Stay focused! 🎯',
+        idle: 'Click Start to begin focus session',
+        status: 'Running',
+        displayColor: 'text-green-600 dark:text-green-300',
+        statusColor: 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-200'
+    },
+    break: {
+        label: 'Break Timer',
+        running: 'Take a break! ☕',
+        idle: 'Break time - relax and recharge',
+        status: 'Break Active',
+        displayColor: 'text-blue-600 dark:text-blue-300',
+        statusColor: 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200'
+    },
+    longBreak: {
+        label: 'Long Break',
+        running: 'Enjoy your long break! 🌴',
+        idle: 'Long break - fully recharge',
+        status: 'Long Break Active',
+        displayColor: 'text-purple-600 dark:text-purple-300',
+        statusColor: 'bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-200'
+    }
+};
+
 function updateTimerDisplay() {
     const minutes = Math.floor(Math.max(0, timeLeft) / 60);
     const seconds = Math.max(0, timeLeft) % 60;
     timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
 
-    if (currentMode === 'focus') {
-        timerDisplay.className = 'text-3xl font-mono font-bold mb-2 text-green-600 dark:text-green-300';
-    } else {
-        timerDisplay.className = 'text-3xl font-mono font-bold mb-2 text-blue-600 dark:text-blue-300';
-    }
+    const meta = TIMER_MODE_META[currentMode] || TIMER_MODE_META.focus;
+    timerDisplay.className = `text-3xl font-mono font-bold mb-2 ${meta.displayColor}`;
 }
 
 function updateTimerUI() {
-    if (currentMode === 'focus') {
-        timerModeLabel.textContent = 'Focus Timer';
-        timerPhase.textContent = isRunning ? 'Stay focused! 🎯' : 'Click Start to begin focus session';
-        timerStatus.textContent = isRunning ? 'Running' : 'Ready';
-        timerStatus.className = `text-xs px-2 py-1 rounded ${isRunning ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-200' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'}`;
-    } else {
-        timerModeLabel.textContent = 'Break Timer';
-        timerPhase.textContent = isRunning ? 'Take a break! ☕' : 'Break time - relax and recharge';
-        timerStatus.textContent = isRunning ? 'Break Active' : 'Ready';
-        timerStatus.className = `text-xs px-2 py-1 rounded ${isRunning ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-200' : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'}`;
+    const meta = TIMER_MODE_META[currentMode] || TIMER_MODE_META.focus;
+
+    timerModeLabel.textContent = meta.label;
+    timerPhase.textContent = isRunning ? meta.running : meta.idle;
+    timerStatus.textContent = isRunning ? meta.status : 'Ready';
+    timerStatus.className = `text-xs px-2 py-1 rounded ${isRunning ? meta.statusColor : 'bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300'}`;
+
+    if (timerCycleInfo) {
+        timerCycleInfo.textContent = `🍅 ${cycleCount}/${timerSettings.cycle} sessions this cycle`;
+    }
+
+    if (timerDurationSummary) {
+        timerDurationSummary.innerHTML = '';
+        [
+            `Focus: ${timerSettings.focus}min`,
+            `Break: ${timerSettings.break}min`,
+            `Long: ${timerSettings.longBreak}min`
+        ].forEach(text => {
+            const span = document.createElement('span');
+            span.textContent = text;
+            timerDurationSummary.appendChild(span);
+        });
     }
 }
 
@@ -721,7 +840,7 @@ function startTimer() {
         // chrome.alarms, so the timer keeps running (and notifies) even if
         // this tab is closed. The interval here is purely cosmetic.
         const endTime = Date.now() + timeLeft * 1000;
-        persistTimerState({ mode: currentMode, endTime, remaining: timeLeft, running: true });
+        persistTimerState({ mode: currentMode, endTime, remaining: timeLeft, running: true, cycleCount });
         chrome.alarms.create(TIMER_ALARM_NAME, { when: endTime });
 
         timerInterval = setInterval(() => {
@@ -740,14 +859,20 @@ function startTimer() {
                 isRunning = false;
                 playBeep();
 
-                if (currentMode === 'focus') {
-                    showNotification('🎉 Focus Session Complete!', 'Great work! Time for a 5-minute break.');
-                    currentMode = 'break';
-                    timeLeft = BREAK_SECONDS;
+                const finishedMode = currentMode;
+                const { nextMode, nextCycleCount } = advancePhase(finishedMode, cycleCount, timerSettings);
+                cycleCount = nextCycleCount;
+                currentMode = nextMode;
+                timeLeft = durationFor(currentMode);
+
+                if (finishedMode === 'focus') {
+                    if (nextMode === 'longBreak') {
+                        showNotification('🎉 Cycle Complete!', `Great work! Time for a ${timerSettings.longBreak}-minute long break.`);
+                    } else {
+                        showNotification('🎉 Focus Session Complete!', `Great work! Time for a ${timerSettings.break}-minute break.`);
+                    }
                 } else {
-                    showNotification('⏰ Break Over!', 'Break time is over. Ready for another focus session?');
-                    currentMode = 'focus';
-                    timeLeft = FOCUS_SECONDS;
+                    showNotification('⏰ Break Over!', 'Ready for another focus session?');
                 }
 
                 updateTimerDisplay();
@@ -762,7 +887,7 @@ function pauseTimer() {
     isRunning = false;
     if (hasChromeAlarms) {
         chrome.alarms.clear(TIMER_ALARM_NAME);
-        persistTimerState({ mode: currentMode, endTime: null, remaining: timeLeft, running: false });
+        persistTimerState({ mode: currentMode, endTime: null, remaining: timeLeft, running: false, cycleCount });
     }
     updateTimerUI();
 }
@@ -773,7 +898,7 @@ function resetTimer() {
     timeLeft = durationFor(currentMode);
     if (hasChromeAlarms) {
         chrome.alarms.clear(TIMER_ALARM_NAME);
-        persistTimerState({ mode: currentMode, endTime: null, remaining: timeLeft, running: false });
+        persistTimerState({ mode: currentMode, endTime: null, remaining: timeLeft, running: false, cycleCount });
     }
     updateTimerDisplay();
     updateTimerUI();
@@ -786,6 +911,7 @@ async function restoreTimerFromBackground() {
     if (!state) return;
 
     currentMode = state.mode || 'focus';
+    cycleCount = typeof state.cycleCount === 'number' ? state.cycleCount : 0;
 
     if (state.running && state.endTime) {
         const endTime = state.endTime;
@@ -998,10 +1124,20 @@ if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged)
                 localSet('customLinks', customLinks);
                 renderAllCustomLinks();
             }
+            if (changes[TIMER_SETTINGS_KEY]) {
+                timerSettings = clampSettings(Object.assign({}, DEFAULT_TIMER_SETTINGS, changes[TIMER_SETTINGS_KEY].newValue || {}));
+                localSet(TIMER_SETTINGS_KEY, timerSettings);
+                if (!isRunning) {
+                    timeLeft = durationFor(currentMode);
+                    updateTimerDisplay();
+                }
+                updateTimerUI();
+            }
         } else if (area === 'local' && changes[TIMER_STATE_KEY]) {
             const state = changes[TIMER_STATE_KEY].newValue;
             if (!state) return;
             currentMode = state.mode || 'focus';
+            cycleCount = typeof state.cycleCount === 'number' ? state.cycleCount : cycleCount;
             isRunning = !!state.running;
             if (timerInterval) clearInterval(timerInterval);
 
@@ -1042,6 +1178,14 @@ document.addEventListener('DOMContentLoaded', () => {
             updateTimerDisplay();
             updateTimerUI();
             restoreTimerFromBackground();
+            reconcileFromSync(TIMER_SETTINGS_KEY, (val) => {
+                timerSettings = clampSettings(Object.assign({}, DEFAULT_TIMER_SETTINGS, val));
+                if (!isRunning) {
+                    timeLeft = durationFor(currentMode);
+                    updateTimerDisplay();
+                }
+                updateTimerUI();
+            });
             console.log('Timer initialized');
         }
 
