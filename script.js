@@ -5,23 +5,74 @@ const themeDropdown = document.getElementById('theme-dropdown');
 const html = document.documentElement;
 const themeButtons = themeDropdown ? themeDropdown.querySelectorAll('button[data-theme]') : [];
 
-// Safe localStorage access with error handling
-function safeLocalStorage() {
+// ---- Storage abstraction ----
+// localStorage = instant local cache (avoids theme flash on load).
+// chrome.storage.sync = eventually-consistent cross-device source of truth,
+// used when running as an installed extension (unavailable in a plain tab).
+const hasChromeSync = typeof chrome !== 'undefined' && !!(chrome.storage && chrome.storage.sync);
+const hasChromeLocalStorageArea = typeof chrome !== 'undefined' && !!(chrome.storage && chrome.storage.local);
+
+function localGet(key, fallback) {
     try {
-        return localStorage;
+        const raw = localStorage.getItem(key);
+        if (raw === null) return fallback;
+        try {
+            return JSON.parse(raw);
+        } catch (e) {
+            // Backward-compat: pre-1.1 versions stored theme/name as plain
+            // strings instead of JSON. Treat the raw value as-is; it will
+            // be re-saved in JSON form on the next write.
+            return raw;
+        }
     } catch (e) {
-        console.log('LocalStorage not available:', e);
-        // Return a mock localStorage object
-        return {
-            getItem: () => null,
-            setItem: () => {},
-            removeItem: () => {},
-            clear: () => {}
-        };
+        console.log('Error reading localStorage:', e);
+        return fallback;
     }
 }
 
-const storage = safeLocalStorage();
+function localSet(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) {
+        console.log('Error writing localStorage:', e);
+    }
+}
+
+async function syncGet(key, fallback) {
+    if (!hasChromeSync) return fallback;
+    try {
+        const result = await chrome.storage.sync.get(key);
+        return Object.prototype.hasOwnProperty.call(result, key) ? result[key] : fallback;
+    } catch (e) {
+        console.log('Error reading chrome.storage.sync:', e);
+        return fallback;
+    }
+}
+
+function syncSet(key, value) {
+    if (!hasChromeSync) return;
+    chrome.storage.sync.set({ [key]: value }).catch(e => {
+        console.log('Error writing chrome.storage.sync:', e);
+    });
+}
+
+// Write-through: instant local cache + best-effort cross-device sync
+function saveValue(key, value) {
+    localSet(key, value);
+    syncSet(key, value);
+}
+
+// One-shot reconciliation on load: if the synced value differs from the
+// local cache (e.g. changed on another device), apply and re-cache it.
+async function reconcileFromSync(key, applyFn) {
+    const synced = await syncGet(key, undefined);
+    if (synced === undefined) return;
+    const local = localGet(key, undefined);
+    if (JSON.stringify(synced) !== JSON.stringify(local)) {
+        localSet(key, synced);
+        applyFn(synced);
+    }
+}
 
 // Global error handling
 window.addEventListener('error', (e) => {
@@ -41,9 +92,9 @@ function showErrorNotification(title, message) {
         <div class="font-semibold">${title}</div>
         <div class="text-sm opacity-90">${message}</div>
     `;
-    
+
     document.body.appendChild(notification);
-    
+
     setTimeout(() => {
         if (notification.parentNode) {
             notification.remove();
@@ -51,54 +102,34 @@ function showErrorNotification(title, message) {
     }, 5000);
 }
 
-function setTheme(mode) {
+function setTheme(mode, persist = true) {
     if (mode === 'device') {
-        try {
-            storage.setItem('theme', 'device');
-            if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                html.classList.add('dark');
-            } else {
-                html.classList.remove('dark');
-            }
-        } catch (e) {
-            console.log('Error setting device theme:', e);
+        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            html.classList.add('dark');
+        } else {
+            html.classList.remove('dark');
         }
+        if (persist) saveValue('theme', 'device');
     } else if (mode === 'dark') {
         html.classList.add('dark');
-        try {
-            storage.setItem('theme', 'dark');
-        } catch (e) {
-            console.log('Error setting dark theme:', e);
-        }
+        if (persist) saveValue('theme', 'dark');
     } else {
         html.classList.remove('dark');
-        try {
-            storage.setItem('theme', 'light');
-        } catch (e) {
-            console.log('Error setting light theme:', e);
-        }
+        if (persist) saveValue('theme', 'light');
     }
 }
 
-// Load saved theme or default to light
-let savedTheme = 'light';
-try {
-    savedTheme = storage.getItem('theme') || 'light';
-} catch (e) {
-    console.log('Error loading theme:', e);
-}
-setTheme(savedTheme);
+// Load saved theme instantly from the local cache, then reconcile from sync
+let savedTheme = localGet('theme', 'light');
+setTheme(savedTheme, false);
+reconcileFromSync('theme', (val) => setTheme(val, false));
 
 // Listen for system theme changes if device mode
 if (window.matchMedia) {
     try {
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-            try {
-                if (storage.getItem('theme') === 'device') {
-                    setTheme('device');
-                }
-            } catch (err) {
-                console.log('Error checking saved theme:', err);
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+            if (localGet('theme', 'light') === 'device') {
+                setTheme('device', false);
             }
         });
     } catch (e) {
@@ -130,7 +161,7 @@ if (settingsBtn && themeDropdown) {
         }
     });
     themeButtons.forEach(btn => {
-        btn.addEventListener('click', (e) => {
+        btn.addEventListener('click', () => {
             const mode = btn.getAttribute('data-theme');
             setTheme(mode);
             themeDropdown.classList.add('hidden');
@@ -158,9 +189,8 @@ function updateGreeting() {
         const [prefix, emoji] = getGreetingParts();
         if (greetingPrefix) greetingPrefix.textContent = prefix;
         if (greetingEmoji) greetingEmoji.textContent = emoji;
-        
-        // Set name from localStorage or default
-        const savedName = storage.getItem('dashboardName') || 'Developer';
+
+        const savedName = localGet('dashboardName', 'Developer');
         if (editableName) editableName.textContent = savedName;
         if (nameInput) nameInput.value = savedName;
     } catch (e) {
@@ -196,7 +226,7 @@ function saveName() {
     try {
         let newName = nameInput.value.trim() || 'Developer';
         if (editableName) editableName.textContent = newName;
-        storage.setItem('dashboardName', newName);
+        saveValue('dashboardName', newName);
         if (nameInput) nameInput.value = newName;
         if (nameInput) nameInput.classList.add('hidden');
         if (editableName) editableName.classList.remove('hidden');
@@ -211,10 +241,10 @@ function updateDateTime() {
         const datetimeElement = document.getElementById('datetime');
         if (datetimeElement) {
             const now = new Date();
-            const options = { 
-                weekday: 'long', 
-                year: 'numeric', 
-                month: 'long', 
+            const options = {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
                 day: 'numeric',
                 hour: '2-digit',
                 minute: '2-digit'
@@ -292,48 +322,36 @@ const todoInput = document.getElementById('todo-input');
 const addTodoBtn = document.getElementById('add-todo');
 const todoList = document.getElementById('todo-list');
 const clearCompletedBtn = document.getElementById('clear-completed');
-let todos = [];
-
-// Load todos safely
-try {
-    todos = JSON.parse(storage.getItem('todos')) || [];
-} catch (e) {
-    console.log('Error loading todos:', e);
-    todos = [];
-}
+let todos = localGet('todos', []);
 
 function saveTodos() {
-    try {
-        storage.setItem('todos', JSON.stringify(todos));
-    } catch (e) {
-        console.log('Error saving todos:', e);
-    }
+    saveValue('todos', todos);
 }
 
 function createTodoElement(todo, index) {
     const todoDiv = document.createElement('div');
     todoDiv.className = `todo-item flex items-center p-2 rounded-lg ${todo.completed ? 'completed' : ''}`;
-    
+
     // Create elements separately to avoid XSS issues
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = todo.completed;
     checkbox.className = 'mr-2 rounded text-primary focus:ring-primary';
     checkbox.onchange = () => toggleTodo(index);
-    
+
     const textSpan = document.createElement('span');
     textSpan.className = `flex-1 text-sm ${todo.completed ? 'line-through text-gray-500 dark:text-gray-400' : 'text-gray-900 dark:text-white'}`;
     textSpan.textContent = todo.text;
-    
+
     const deleteBtn = document.createElement('button');
     deleteBtn.className = 'text-red-500 hover:text-red-700 ml-2';
     deleteBtn.onclick = () => deleteTodo(index);
     deleteBtn.innerHTML = '<i class="fas fa-trash text-xs"></i>';
-    
+
     todoDiv.appendChild(checkbox);
     todoDiv.appendChild(textSpan);
     todoDiv.appendChild(deleteBtn);
-    
+
     return todoDiv;
 }
 
@@ -381,11 +399,160 @@ if (todoInput) {
 }
 if (clearCompletedBtn) clearCompletedBtn.addEventListener('click', clearCompleted);
 
-// Enhanced Pomodoro Timer with Sound and Break Notifications
+// ---- Custom Links (user-added quick links per section) ----
+const linkSections = ['localhost', 'ai-tools', 'productivity', 'learning', 'entertainment'];
+let customLinks = localGet('customLinks', {});
+
+function normalizeCustomLinks() {
+    linkSections.forEach(key => {
+        if (!Array.isArray(customLinks[key])) customLinks[key] = [];
+    });
+}
+normalizeCustomLinks();
+
+function saveCustomLinks() {
+    saveValue('customLinks', customLinks);
+}
+
+function isValidHttpUrl(value) {
+    try {
+        const u = new URL(value);
+        return u.protocol === 'http:' || u.protocol === 'https:';
+    } catch (e) {
+        return false;
+    }
+}
+
+function deleteCustomLink(sectionKey, index) {
+    if (!customLinks[sectionKey]) return;
+    customLinks[sectionKey].splice(index, 1);
+    saveCustomLinks();
+    renderCustomLinks(sectionKey);
+}
+
+function createCustomLinkElement(sectionKey, link, index) {
+    const card = document.createElement('div');
+    card.className = 'flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover group relative cursor-pointer';
+    card.addEventListener('click', () => window.open(link.url, '_blank'));
+
+    const iconWrap = document.createElement('div');
+    iconWrap.className = 'w-10 h-10 bg-indigo-100 dark:bg-indigo-900/20 rounded-lg flex items-center justify-center mr-3 shrink-0';
+    iconWrap.innerHTML = '<i class="fas fa-link text-primary"></i>';
+
+    const textWrap = document.createElement('div');
+    textWrap.className = 'flex-1 min-w-0';
+
+    const titleEl = document.createElement('p');
+    titleEl.className = 'font-medium text-gray-900 dark:text-white truncate';
+    titleEl.textContent = link.title;
+
+    const urlEl = document.createElement('p');
+    urlEl.className = 'text-sm text-gray-500 dark:text-gray-400 truncate';
+    try {
+        urlEl.textContent = new URL(link.url).hostname;
+    } catch (e) {
+        urlEl.textContent = link.url;
+    }
+
+    textWrap.appendChild(titleEl);
+    textWrap.appendChild(urlEl);
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-700 ml-2 transition-opacity shrink-0';
+    deleteBtn.title = 'Remove link';
+    deleteBtn.innerHTML = '<i class="fas fa-times text-xs"></i>';
+    deleteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteCustomLink(sectionKey, index);
+    });
+
+    card.appendChild(iconWrap);
+    card.appendChild(textWrap);
+    card.appendChild(deleteBtn);
+    return card;
+}
+
+function renderCustomLinks(sectionKey) {
+    const container = document.getElementById(`custom-links-${sectionKey}`);
+    if (!container) return;
+    container.innerHTML = '';
+    (customLinks[sectionKey] || []).forEach((link, index) => {
+        container.appendChild(createCustomLinkElement(sectionKey, link, index));
+    });
+}
+
+function renderAllCustomLinks() {
+    linkSections.forEach(renderCustomLinks);
+}
+
+function initAddLinkForms() {
+    linkSections.forEach(sectionKey => {
+        const trigger = document.getElementById(`add-link-trigger-${sectionKey}`);
+        const form = document.getElementById(`add-link-form-${sectionKey}`);
+        if (!trigger || !form) return;
+
+        const titleInput = form.querySelector('.add-link-title');
+        const urlInput = form.querySelector('.add-link-url');
+        const saveBtn = form.querySelector('.add-link-save');
+        const cancelBtn = form.querySelector('.add-link-cancel');
+        if (!titleInput || !urlInput || !saveBtn || !cancelBtn) return;
+
+        trigger.addEventListener('click', () => {
+            form.classList.remove('hidden');
+            trigger.classList.add('hidden');
+            titleInput.focus();
+        });
+
+        function closeForm() {
+            form.classList.add('hidden');
+            trigger.classList.remove('hidden');
+            titleInput.value = '';
+            urlInput.value = '';
+        }
+
+        cancelBtn.addEventListener('click', closeForm);
+
+        function submitLink() {
+            const title = titleInput.value.trim();
+            let url = urlInput.value.trim();
+            if (!title || !url) return;
+            if (!/^https?:\/\//i.test(url)) {
+                const isLocalHost = /^(localhost|127\.0\.0\.1|0\.0\.0\.0)(:\d+)?(\/|$)/i.test(url);
+                url = `${isLocalHost ? 'http' : 'https'}://${url}`;
+            }
+            if (!isValidHttpUrl(url)) {
+                showErrorNotification('Invalid Link', 'Please enter a valid URL');
+                return;
+            }
+            customLinks[sectionKey].push({ title, url });
+            saveCustomLinks();
+            renderCustomLinks(sectionKey);
+            closeForm();
+        }
+
+        saveBtn.addEventListener('click', submitLink);
+        urlInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') submitLink();
+        });
+        titleInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                urlInput.focus();
+            }
+        });
+    });
+}
+
+// ---- Enhanced Pomodoro Timer (background-capable via chrome.alarms) ----
+const FOCUS_SECONDS = 25 * 60;
+const BREAK_SECONDS = 5 * 60;
+const TIMER_ALARM_NAME = 'devdash-pomodoro';
+const TIMER_STATE_KEY = 'devdashTimerState';
+const hasChromeAlarms = typeof chrome !== 'undefined' && !!chrome.alarms;
+
 let timerInterval;
-let timeLeft = 25 * 60; // 25 minutes in seconds
+let timeLeft = FOCUS_SECONDS;
 let isRunning = false;
-let isBreakTime = false;
 let currentMode = 'focus'; // 'focus' or 'break'
 
 const timerDisplay = document.getElementById('timer-display');
@@ -396,18 +563,45 @@ const startBtn = document.getElementById('timer-start');
 const pauseBtn = document.getElementById('timer-pause');
 const resetBtn = document.getElementById('timer-reset');
 
+function durationFor(mode) {
+    return mode === 'focus' ? FOCUS_SECONDS : BREAK_SECONDS;
+}
+
+async function persistTimerState(state) {
+    if (hasChromeLocalStorageArea) {
+        try {
+            await chrome.storage.local.set({ [TIMER_STATE_KEY]: state });
+        } catch (e) {
+            console.log('Error saving timer state:', e);
+        }
+    } else {
+        localSet(TIMER_STATE_KEY, state);
+    }
+}
+
+async function loadTimerState() {
+    if (hasChromeLocalStorageArea) {
+        try {
+            const result = await chrome.storage.local.get(TIMER_STATE_KEY);
+            return result[TIMER_STATE_KEY] || null;
+        } catch (e) {
+            console.log('Error loading timer state:', e);
+            return null;
+        }
+    }
+    return localGet(TIMER_STATE_KEY, null);
+}
+
 // Simple beep sound function as fallback
 function playBeep() {
     try {
-        // Check if AudioContext is available
         if (typeof window.AudioContext === 'undefined' && typeof window.webkitAudioContext === 'undefined') {
             console.log('AudioContext not available');
             return;
         }
-        
+
         const audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        
-        // Check if audioContext is in suspended state and resume it
+
         if (audioContext.state === 'suspended') {
             audioContext.resume().then(() => {
                 createBeepSound(audioContext);
@@ -426,16 +620,16 @@ function createBeepSound(audioContext) {
     try {
         const oscillator = audioContext.createOscillator();
         const gainNode = audioContext.createGain();
-        
+
         oscillator.connect(gainNode);
         gainNode.connect(audioContext.destination);
-        
+
         oscillator.frequency.value = 800;
         oscillator.type = 'sine';
-        
+
         gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
         gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
-        
+
         oscillator.start(audioContext.currentTime);
         oscillator.stop(audioContext.currentTime + 0.5);
     } catch (e) {
@@ -444,11 +638,10 @@ function createBeepSound(audioContext) {
 }
 
 function updateTimerDisplay() {
-    const minutes = Math.floor(timeLeft / 60);
-    const seconds = timeLeft % 60;
+    const minutes = Math.floor(Math.max(0, timeLeft) / 60);
+    const seconds = Math.max(0, timeLeft) % 60;
     timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-    
-    // Update colors based on mode - better visibility in dark mode
+
     if (currentMode === 'focus') {
         timerDisplay.className = 'text-3xl font-mono font-bold mb-2 text-green-600 dark:text-green-300';
     } else {
@@ -471,23 +664,14 @@ function updateTimerUI() {
 }
 
 function showNotification(title, message) {
-    // Try to show browser notification with better error handling
     try {
         if ('Notification' in window) {
             if (Notification.permission === 'granted') {
-                new Notification(title, {
-                    body: message,
-                    icon: 'icon48.png',
-                    silent: false
-                });
+                new Notification(title, { body: message, icon: 'icon48.png', silent: false });
             } else if (Notification.permission === 'default') {
                 Notification.requestPermission().then(permission => {
                     if (permission === 'granted') {
-                        new Notification(title, {
-                            body: message,
-                            icon: 'icon48.png',
-                            silent: false
-                        });
+                        new Notification(title, { body: message, icon: 'icon48.png', silent: false });
                     } else {
                         console.log('Notification permission denied');
                         showFallbackNotification(title, message);
@@ -511,17 +695,15 @@ function showNotification(title, message) {
 }
 
 function showFallbackNotification(title, message) {
-    // Show a visual notification in the UI instead of alert
     const notification = document.createElement('div');
     notification.className = 'fixed top-4 right-4 bg-primary text-white px-4 py-3 rounded-lg shadow-lg z-50 max-w-sm';
     notification.innerHTML = `
         <div class="font-semibold">${title}</div>
         <div class="text-sm opacity-90">${message}</div>
     `;
-    
+
     document.body.appendChild(notification);
-    
-    // Remove after 4 seconds
+
     setTimeout(() => {
         if (notification.parentNode) {
             notification.remove();
@@ -530,38 +712,44 @@ function showFallbackNotification(title, message) {
 }
 
 function startTimer() {
-    if (!isRunning && timerDisplay && startBtn) {
-        isRunning = true;
-        updateTimerUI();
-        
+    if (isRunning) return;
+    isRunning = true;
+    updateTimerUI();
+
+    if (hasChromeAlarms) {
+        // Background-capable path: the service worker owns completion via
+        // chrome.alarms, so the timer keeps running (and notifies) even if
+        // this tab is closed. The interval here is purely cosmetic.
+        const endTime = Date.now() + timeLeft * 1000;
+        persistTimerState({ mode: currentMode, endTime, remaining: timeLeft, running: true });
+        chrome.alarms.create(TIMER_ALARM_NAME, { when: endTime });
+
+        timerInterval = setInterval(() => {
+            timeLeft = Math.max(0, Math.round((endTime - Date.now()) / 1000));
+            updateTimerDisplay();
+            if (timeLeft <= 0) clearInterval(timerInterval);
+        }, 1000);
+    } else {
+        // Fallback for plain-browser/non-extension contexts: fully local timer
         timerInterval = setInterval(() => {
             timeLeft--;
             updateTimerDisplay();
-            
+
             if (timeLeft <= 0) {
                 clearInterval(timerInterval);
                 isRunning = false;
-                
-                // Play sound notification
                 playBeep();
-                
+
                 if (currentMode === 'focus') {
-                    // Focus session completed
                     showNotification('🎉 Focus Session Complete!', 'Great work! Time for a 5-minute break.');
-                    
-                    // Switch to break mode
                     currentMode = 'break';
-                    timeLeft = 5 * 60; // 5 minutes break
-                    
+                    timeLeft = BREAK_SECONDS;
                 } else {
-                    // Break completed
                     showNotification('⏰ Break Over!', 'Break time is over. Ready for another focus session?');
-                    
-                    // Switch back to focus mode
                     currentMode = 'focus';
-                    timeLeft = 25 * 60; // 25 minutes focus
+                    timeLeft = FOCUS_SECONDS;
                 }
-                
+
                 updateTimerDisplay();
                 updateTimerUI();
             }
@@ -570,27 +758,55 @@ function startTimer() {
 }
 
 function pauseTimer() {
-    if (timerInterval) {
-        clearInterval(timerInterval);
-    }
+    if (timerInterval) clearInterval(timerInterval);
     isRunning = false;
+    if (hasChromeAlarms) {
+        chrome.alarms.clear(TIMER_ALARM_NAME);
+        persistTimerState({ mode: currentMode, endTime: null, remaining: timeLeft, running: false });
+    }
     updateTimerUI();
 }
 
 function resetTimer() {
-    if (timerInterval) {
-        clearInterval(timerInterval);
-    }
+    if (timerInterval) clearInterval(timerInterval);
     isRunning = false;
-    
-    if (currentMode === 'focus') {
-        timeLeft = 25 * 60;
-    } else {
-        timeLeft = 5 * 60;
+    timeLeft = durationFor(currentMode);
+    if (hasChromeAlarms) {
+        chrome.alarms.clear(TIMER_ALARM_NAME);
+        persistTimerState({ mode: currentMode, endTime: null, remaining: timeLeft, running: false });
     }
-    
     updateTimerDisplay();
     updateTimerUI();
+}
+
+// On load, pick up any session left running by the background service worker
+async function restoreTimerFromBackground() {
+    if (!hasChromeAlarms) return;
+    const state = await loadTimerState();
+    if (!state) return;
+
+    currentMode = state.mode || 'focus';
+
+    if (state.running && state.endTime) {
+        const endTime = state.endTime;
+        timeLeft = Math.max(0, Math.round((endTime - Date.now()) / 1000));
+        isRunning = true;
+        updateTimerDisplay();
+        updateTimerUI();
+
+        if (timeLeft > 0) {
+            timerInterval = setInterval(() => {
+                timeLeft = Math.max(0, Math.round((endTime - Date.now()) / 1000));
+                updateTimerDisplay();
+                if (timeLeft <= 0) clearInterval(timerInterval);
+            }, 1000);
+        }
+    } else {
+        timeLeft = typeof state.remaining === 'number' ? state.remaining : durationFor(currentMode);
+        isRunning = false;
+        updateTimerDisplay();
+        updateTimerUI();
+    }
 }
 
 // Add event listeners with error checking
@@ -605,13 +821,13 @@ document.addEventListener('keydown', (e) => {
         e.preventDefault();
         searchBar.focus();
     }
-    
+
     // Ctrl+Shift+T for theme toggle
     if (e.ctrlKey && e.shiftKey && e.key === 'T') {
         e.preventDefault();
         themeToggle.click();
     }
-    
+
     // Space for timer toggle (when not interacting with a focusable UI element)
     const interactiveTags = ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'];
     if (e.key === ' ' && !interactiveTags.includes(e.target.tagName) && !e.target.isContentEditable) {
@@ -717,13 +933,12 @@ function initLottieAnimation() {
         if (lottiePlayer) {
             lottiePlayer.addEventListener('error', (e) => {
                 console.log('Lottie animation failed to load:', e);
-                // Hide the mascot if animation fails
                 const mascot = document.getElementById('floating-mascot');
                 if (mascot) {
                     mascot.style.display = 'none';
                 }
             });
-            
+
             lottiePlayer.addEventListener('ready', () => {
                 console.log('Lottie animation loaded successfully');
             });
@@ -751,53 +966,118 @@ try {
     }, observerOptions);
 } catch (e) {
     console.log('IntersectionObserver not supported:', e);
-    // Fallback: show all elements immediately
     observer = {
         observe: function() {},
         disconnect: function() {}
     };
 }
 
+// Keep this tab in sync with other open tabs / other devices / the
+// background timer, without needing a page reload.
+if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'sync') {
+            if (changes.theme) {
+                localSet('theme', changes.theme.newValue);
+                setTheme(changes.theme.newValue, false);
+            }
+            if (changes.dashboardName) {
+                const val = changes.dashboardName.newValue;
+                localSet('dashboardName', val);
+                if (editableName) editableName.textContent = val;
+                if (nameInput) nameInput.value = val;
+            }
+            if (changes.todos) {
+                todos = changes.todos.newValue || [];
+                localSet('todos', todos);
+                renderTodos();
+            }
+            if (changes.customLinks) {
+                customLinks = changes.customLinks.newValue || {};
+                normalizeCustomLinks();
+                localSet('customLinks', customLinks);
+                renderAllCustomLinks();
+            }
+        } else if (area === 'local' && changes[TIMER_STATE_KEY]) {
+            const state = changes[TIMER_STATE_KEY].newValue;
+            if (!state) return;
+            currentMode = state.mode || 'focus';
+            isRunning = !!state.running;
+            if (timerInterval) clearInterval(timerInterval);
+
+            if (isRunning && state.endTime) {
+                const endTime = state.endTime;
+                timeLeft = Math.max(0, Math.round((endTime - Date.now()) / 1000));
+                timerInterval = setInterval(() => {
+                    timeLeft = Math.max(0, Math.round((endTime - Date.now()) / 1000));
+                    updateTimerDisplay();
+                    if (timeLeft <= 0) clearInterval(timerInterval);
+                }, 1000);
+            } else {
+                timeLeft = typeof state.remaining === 'number' ? state.remaining : durationFor(currentMode);
+            }
+
+            updateTimerDisplay();
+            updateTimerUI();
+        }
+    });
+}
+
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', () => {
     console.log('Dashboard initializing...');
-    
+
     try {
         updateGreeting();
         updateDateTime();
         updateQuote();
         updateDevTip();
-        
+        reconcileFromSync('dashboardName', (val) => {
+            if (editableName) editableName.textContent = val;
+            if (nameInput) nameInput.value = val;
+        });
+
         // Initialize timer
         if (timerDisplay) {
             updateTimerDisplay();
             updateTimerUI();
+            restoreTimerFromBackground();
             console.log('Timer initialized');
         }
-        
+
         // Initialize todos
         if (todoList) {
             renderTodos();
+            reconcileFromSync('todos', (val) => { todos = val || []; renderTodos(); });
             console.log('TODO list initialized');
         }
-        
+
+        // Initialize custom links
+        renderAllCustomLinks();
+        initAddLinkForms();
+        reconcileFromSync('customLinks', (val) => {
+            customLinks = val || {};
+            normalizeCustomLinks();
+            renderAllCustomLinks();
+        });
+
         // Initialize particles with delay to ensure libraries are loaded
         setTimeout(() => {
             initParticles();
         }, 100);
-        
+
         // Initialize Lottie animation with error handling
         setTimeout(() => {
             initLottieAnimation();
         }, 200);
-        
+
         // Request notification permission (only if in secure context)
         if ('Notification' in window && Notification.permission === 'default' && window.isSecureContext) {
             Notification.requestPermission().catch(e => {
                 console.log('Could not request notification permission:', e);
             });
         }
-        
+
         // Update greeting on time change
         setInterval(updateGreeting, 60000);
         // Update time every minute
@@ -806,7 +1086,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setInterval(updateQuote, 3600000);
         // Update dev tip every 30 minutes
         setInterval(updateDevTip, 1800000);
-        
+
         // Add fade-in animations with error handling
         const fadeElements = document.querySelectorAll('.fade-in');
         if (fadeElements.length > 0) {
@@ -818,14 +1098,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (observer && observer.observe) {
                         observer.observe(el);
                     } else {
-                        // Fallback: show immediately
                         el.style.opacity = '1';
                         el.style.transform = 'translateY(0)';
                     }
                 }
             });
         }
-        
+
         console.log('Dashboard initialization complete');
     } catch (e) {
         console.error('Error during dashboard initialization:', e);

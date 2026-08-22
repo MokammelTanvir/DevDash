@@ -5,9 +5,11 @@ A beautiful, feature-rich Chrome extension that replaces your new tab page with 
 ## ✨ Features
 
 - **🎨 Modern UI** - Clean, responsive design with dark/light/auto theme modes
-- **⏰ Pomodoro Timer** - Built-in focus timer with notifications
+- **⏰ Background Pomodoro Timer** - Focus timer that keeps running (and notifies you) via `chrome.alarms` even after you close the tab
+- **☁️ Cross-Device Sync** - Theme, name, todos, and custom links sync across your signed-in Chrome devices via `chrome.storage.sync`
 - **📝 Quick Notes** - Todo list with persistence
 - **🔗 Developer Links** - Quick access to localhost servers and dev tools
+- **➕ Custom Links** - Add and remove your own links in any section
 - **🤖 AI Tools** - Direct links to ChatGPT, Claude, GitHub Copilot
 - **🎯 Productivity Hub** - Links to essential developer resources
 - **✨ Animations** - Smooth particles background and Lottie animations
@@ -97,6 +99,7 @@ The extension includes comprehensive error logging. Check the browser console (F
 ```
 DevDash/
 ├── manifest.json          # Chrome extension configuration
+├── background.js          # Service worker: background timer alarms + notifications
 ├── index.html             # Main dashboard interface
 ├── script.js              # Core functionality with error handling
 ├── tailwind-config.js     # TailwindCSS configuration
@@ -128,11 +131,10 @@ The extension is built with modern web technologies and follows Chrome Extension
 
 ### Timer System
 
-- 25-minute focus sessions
-- 5-minute break periods
-- Browser notifications with fallbacks
-- Visual progress indicator
-- Audio alerts (when permitted)
+- 25-minute focus sessions, 5-minute break periods
+- Runs in the background via `chrome.alarms` + a service worker (`background.js`), so a session still completes and notifies you even if the newtab page is closed
+- Falls back to a fully local, page-only timer when `chrome.alarms` isn't available (e.g. previewing `index.html` outside an installed extension)
+- Browser notifications with fallbacks, audio alerts (when permitted), visual progress indicator
 
 ### Theme Management
 
@@ -140,7 +142,7 @@ The extension is built with modern web technologies and follows Chrome Extension
 - Dark mode
 - System preference sync
 - Smooth transitions
-- Persistent storage with fallbacks
+- Persistent storage with fallbacks, synced across devices via `chrome.storage.sync`
 
 ### Quick Access Links
 
@@ -148,6 +150,7 @@ The extension is built with modern web technologies and follows Chrome Extension
 - AI tools (ChatGPT, Claude, Copilot)
 - Developer resources (GitHub, Stack Overflow, etc.)
 - Productivity tools
+- Your own custom links, added per-section with the "Add Link" button and synced across devices
 
 ### Error Handling
 
