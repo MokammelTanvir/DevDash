@@ -63,6 +63,149 @@
         .todo-item:hover {
             background-color: rgba(79, 70, 229, 0.05);
         }
+        .palette-active {
+            background-color: rgba(79, 70, 229, 0.08);
+        }
+        .dark .palette-active {
+            background-color: rgba(79, 70, 229, 0.25);
+        }
+        .has-port-dot {
+            position: relative;
+        }
+        .port-dot {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            width: 8px;
+            height: 8px;
+            border-radius: 9999px;
+            background-color: #9CA3AF;
+            transition: background-color 0.3s ease;
+        }
+        .port-dot.port-up {
+            background-color: #10B981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+        .port-dot.port-down {
+            background-color: #F87171;
+            opacity: 0.6;
+        }
+        /* ---- Compact brand link cards ---- */
+        .link-card {
+            --brand: #4F46E5;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            padding: 0.45rem 0.6rem;
+            background: #fff;
+            border: 1px solid #E5E7EB;
+            border-left: 3px solid color-mix(in srgb, var(--brand) 70%, transparent);
+            border-radius: 0.6rem;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+        .dark .link-card {
+            background: #1E1E2F;
+            border-color: #2D2D44;
+            border-left-color: color-mix(in srgb, var(--brand) 70%, transparent);
+        }
+        .link-card:hover {
+            transform: translateY(-2px);
+            border-color: color-mix(in srgb, var(--brand) 45%, #E5E7EB);
+            box-shadow: 0 8px 16px -6px color-mix(in srgb, var(--brand) 35%, transparent);
+        }
+        .dark .link-card:hover {
+            border-color: color-mix(in srgb, var(--brand) 55%, #2D2D44);
+        }
+        .brand-box {
+            flex-shrink: 0;
+            width: 2rem;
+            height: 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.5rem;
+            color: var(--brand);
+            background: color-mix(in srgb, var(--brand) 13%, transparent);
+        }
+        .dark .brand-box {
+            background: color-mix(in srgb, var(--brand) 22%, transparent);
+        }
+        .brand-mono { --brand: #111827; }
+        .dark .brand-mono { --brand: #F3F4F6; }
+        .brand-img .brand-box,
+        .dark .brand-img .brand-box { background: #F3F4F6; }
+        .link-title {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            line-height: 1.15rem;
+            color: #111827;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .dark .link-title { color: #F9FAFB; }
+        .link-sub {
+            display: block;
+            font-size: 0.72rem;
+            line-height: 1rem;
+            color: #6B7280;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .dark .link-sub { color: #9CA3AF; }
+        #localhost-section .link-sub { font-family: 'Fira Code', monospace; }
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+        }
+        .section-head h2 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #111827;
+        }
+        .dark .section-head h2 { color: #fff; }
+        .add-link-trigger {
+            width: 1.6rem;
+            height: 1.6rem;
+            border-radius: 0.4rem;
+            font-size: 0.7rem;
+            color: #9CA3AF;
+            border: 1px dashed #D1D5DB;
+            transition: color 0.15s ease, border-color 0.15s ease;
+        }
+        .dark .add-link-trigger { border-color: #2D2D44; }
+        .add-link-trigger:hover { color: #4F46E5; border-color: #4F46E5; }
+        /* Round icon buttons (social + Google rows) */
+        .icon-btn {
+            --brand: #4F46E5;
+            width: 2.5rem;
+            height: 2.5rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.6rem;
+            color: var(--brand);
+            background: #fff;
+            border: 1px solid #E5E7EB;
+            font-size: 1.15rem;
+            transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .dark .icon-btn { background: #1E1E2F; border-color: #2D2D44; }
+        .icon-btn:hover {
+            transform: translateY(-2px);
+            border-color: color-mix(in srgb, var(--brand) 50%, transparent);
+            background: color-mix(in srgb, var(--brand) 10%, #fff);
+        }
+        .dark .icon-btn:hover { background: color-mix(in srgb, var(--brand) 18%, #1E1E2F); }
         .pulse-animation {
             animation: pulse 2s infinite;
         }
@@ -138,127 +281,115 @@
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
         
-        <!-- Search / Command Bar -->
-        <div class="mb-8 fade-in">
+        <!-- Search / Command Bar (own stacking layer so the results dropdown
+             sits above the animated cards, which create their own contexts) -->
+        <div class="mb-8 fade-in" style="position: relative; z-index: 40;">
             <div class="relative max-w-2xl mx-auto">
                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                     <i class="fas fa-search text-gray-400"></i>
                 </div>
-                <input type="text" id="search-bar" placeholder="Search links, tools, or anything ..." 
+                <input type="text" id="search-bar" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="palette-results" aria-label="Command palette"
+                       placeholder="Search links, ask AI, or try gh / npm / mdn / :3000 …" 
                        class="block w-full pl-10 pr-3 py-3 border border-gray-300 dark:border-dark-border rounded-lg bg-white dark:bg-dark-card text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent">
                 <div class="absolute inset-y-0 right-0 pr-3 flex items-center">
-                    <kbd class="bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 px-2 py-1 rounded text-xs font-mono">Enter</kbd>
+                    <kbd id="palette-kbd" class="bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 px-2 py-1 rounded text-xs font-mono">Ctrl K</kbd>
                 </div>
+                <div id="palette-results" role="listbox" class="hidden absolute left-0 right-0 mt-2 bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border rounded-lg shadow-xl z-50 max-h-96 overflow-y-auto"></div>
             </div>
             
             <!-- Social Media Icons -->
-            <div class="flex justify-center items-center space-x-4 mt-4">
-                <a href="https://facebook.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group">
-                    <i class="fab fa-facebook text-blue-600 text-xl group-hover:scale-110 transition-transform"></i>
-                </a>
-                <a href="https://instagram.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-pink-50 dark:hover:bg-pink-900/20 transition-colors group">
-                    <i class="fab fa-instagram text-pink-600 text-xl group-hover:scale-110 transition-transform"></i>
-                </a>
-                <a href="https://linkedin.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group">
-                    <i class="fab fa-linkedin text-blue-700 text-xl group-hover:scale-110 transition-transform"></i>
-                </a>
-                <a href="https://twitter.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group">
-                    <i class="fab fa-twitter text-blue-500 text-xl group-hover:scale-110 transition-transform"></i>
-                </a>
-                <a href="https://discord.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-indigo-50 dark:hover:bg-indigo-900/20 transition-colors group">
-                    <i class="fab fa-discord text-indigo-600 text-xl group-hover:scale-110 transition-transform"></i>
-                </a>
-                <a href="https://telegram.org" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group">
-                    <i class="fab fa-telegram text-blue-500 text-xl group-hover:scale-110 transition-transform"></i>
-                </a>
-                <a href="https://whatsapp.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors group">
-                    <i class="fab fa-whatsapp text-green-600 text-xl group-hover:scale-110 transition-transform"></i>
-                </a>
-                <a href="https://www.reddit.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-orange-50 dark:hover:bg-orange-900/20 transition-colors group">
-                    <i class="fab fa-reddit text-orange-600 text-xl group-hover:scale-110 transition-transform"></i>
-                </a>
+            <div class="flex justify-center items-center flex-wrap gap-2 mt-4">
+                <a href="https://facebook.com" target="_blank" class="icon-btn" style="--brand:#0866FF" title="Facebook" aria-label="Facebook"><svg class="w-5 h-5" fill="currentColor" aria-hidden="true"><use href="icons.svg#facebook"/></svg></a>
+                <a href="https://instagram.com" target="_blank" class="icon-btn" style="--brand:#FF0069" title="Instagram" aria-label="Instagram"><svg class="w-5 h-5" fill="currentColor" aria-hidden="true"><use href="icons.svg#instagram"/></svg></a>
+                <a href="https://linkedin.com" target="_blank" class="icon-btn" style="--brand:#0A66C2" title="LinkedIn" aria-label="LinkedIn"><i class="fab fa-linkedin" aria-hidden="true"></i></a>
+                <a href="https://x.com" target="_blank" class="icon-btn brand-mono" title="X" aria-label="X"><svg class="w-5 h-5" fill="currentColor" aria-hidden="true"><use href="icons.svg#x"/></svg></a>
+                <a href="https://discord.com" target="_blank" class="icon-btn" style="--brand:#5865F2" title="Discord" aria-label="Discord"><svg class="w-5 h-5" fill="currentColor" aria-hidden="true"><use href="icons.svg#discord"/></svg></a>
+                <a href="https://web.telegram.org" target="_blank" class="icon-btn" style="--brand:#26A5E4" title="Telegram" aria-label="Telegram"><svg class="w-5 h-5" fill="currentColor" aria-hidden="true"><use href="icons.svg#telegram"/></svg></a>
+                <a href="https://web.whatsapp.com" target="_blank" class="icon-btn" style="--brand:#25D366" title="WhatsApp" aria-label="WhatsApp"><svg class="w-5 h-5" fill="currentColor" aria-hidden="true"><use href="icons.svg#whatsapp"/></svg></a>
+                <a href="https://www.reddit.com" target="_blank" class="icon-btn" style="--brand:#FF4500" title="Reddit" aria-label="Reddit"><svg class="w-5 h-5" fill="currentColor" aria-hidden="true"><use href="icons.svg#reddit"/></svg></a>
             </div>
 
             <!-- Google Apps Row -->
-            <div class="flex justify-center items-center space-x-4 mt-2">
-                <a href="https://www.google.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors group" title="Google Search">
-                    <img src="https://ssl.gstatic.com/images/branding/product/1x/googleg_32dp.png" alt="Google G" class="h-6 w-6 group-hover:scale-110 transition-transform"/>
+            <div class="flex justify-center items-center flex-wrap gap-2 mt-2">
+                <a href="https://www.google.com" target="_blank" class="icon-btn" title="Google Search" aria-label="Google Search">
+                    <img src="https://ssl.gstatic.com/images/branding/product/1x/googleg_32dp.png" alt="Google G" class="w-5 h-5"/>
                 </a>
-                <a href="https://mail.google.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors group" title="Gmail">
-                    <img src="https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico" alt="Gmail" class="h-6 w-6 group-hover:scale-110 transition-transform"/>
+                <a href="https://mail.google.com" target="_blank" class="icon-btn" title="Gmail" aria-label="Gmail">
+                    <img src="https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico" alt="Gmail" class="w-5 h-5"/>
                 </a>
-                <a href="https://drive.google.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors group" title="Google Drive">
-                    <img src="https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_48dp.png" alt="Drive" class="h-6 w-6 group-hover:scale-110 transition-transform"/>
+                <a href="https://drive.google.com" target="_blank" class="icon-btn" title="Google Drive" aria-label="Google Drive">
+                    <img src="https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_48dp.png" alt="Drive" class="w-5 h-5"/>
                 </a>
-                <a href="https://docs.google.com/document/u/0/" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group" title="Google Docs">
-                    <img src="https://ssl.gstatic.com/images/branding/product/1x/docs_2020q4_48dp.png" alt="Docs" class="h-6 w-6 group-hover:scale-110 transition-transform"/>
+                <a href="https://docs.google.com/document/u/0/" target="_blank" class="icon-btn" title="Google Docs" aria-label="Google Docs">
+                    <img src="https://ssl.gstatic.com/images/branding/product/1x/docs_2020q4_48dp.png" alt="Docs" class="w-5 h-5"/>
                 </a>
-                <a href="https://docs.google.com/presentation/u/0/" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-yellow-50 dark:hover:bg-yellow-900/20 transition-colors group" title="Google Slides">
-                    <img src="https://ssl.gstatic.com/images/branding/product/1x/slides_2020q4_48dp.png" alt="Slides" class="h-6 w-6 group-hover:scale-110 transition-transform"/>
+                <a href="https://docs.google.com/presentation/u/0/" target="_blank" class="icon-btn" title="Google Slides" aria-label="Google Slides">
+                    <img src="https://ssl.gstatic.com/images/branding/product/1x/slides_2020q4_48dp.png" alt="Slides" class="w-5 h-5"/>
                 </a>
-                <a href="https://docs.google.com/spreadsheets/u/0/" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors group" title="Google Sheets">
-                    <img src="https://ssl.gstatic.com/images/branding/product/1x/sheets_2020q4_48dp.png" alt="Sheets" class="h-6 w-6 group-hover:scale-110 transition-transform"/>
+                <a href="https://docs.google.com/spreadsheets/u/0/" target="_blank" class="icon-btn" title="Google Sheets" aria-label="Google Sheets">
+                    <img src="https://ssl.gstatic.com/images/branding/product/1x/sheets_2020q4_48dp.png" alt="Sheets" class="w-5 h-5"/>
                 </a>
-                <a href="https://meet.google.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors group" title="Google Meet">
-                    <img src="https://fonts.gstatic.com/s/i/productlogos/meet_2020q4/v8/web-96dp/logo_meet_2020q4_color_2x_web_96dp.png" alt="Google Meet" class="h-6 w-6 group-hover:scale-110 transition-transform"/>
+                <a href="https://meet.google.com" target="_blank" class="icon-btn" title="Google Meet" aria-label="Google Meet">
+                    <img src="https://fonts.gstatic.com/s/i/productlogos/meet_2020q4/v8/web-96dp/logo_meet_2020q4_color_2x_web_96dp.png" alt="Google Meet" class="w-5 h-5"/>
                 </a>
-                <a href="https://translate.google.com" target="_blank" class="p-2 rounded-lg bg-white dark:bg-dark-card border border-gray-200 dark:border-dark-border hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors group" title="Google Translate">
-                    <img src="https://ssl.gstatic.com/translate/favicon.ico" alt="Translate" class="h-6 w-6 group-hover:scale-110 transition-transform"/>
+                <a href="https://translate.google.com" target="_blank" class="icon-btn" title="Google Translate" aria-label="Google Translate">
+                    <img src="https://ssl.gstatic.com/translate/favicon.ico" alt="Translate" class="w-5 h-5"/>
                 </a>
             </div>
         </div>
 
         <!-- Quick Links Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-5 gap-8 mb-8">
-            
-            <!-- Localhost Links -->
-            <section class="fade-in">
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
-                    <i class="fas fa-server text-primary mr-2"></i>
-                    Localhost Projects
-                </h2>
-                <div class="space-y-3">
-                    <a href="http://localhost:8000" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-red-100 dark:bg-red-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fab fa-laravel text-red-600 dark:text-red-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">Laravel App</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">:8000</p>
-                        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+
+            <!-- Localhost -->
+            <section class="fade-in" id="localhost-section">
+                <div class="section-head">
+                    <h2><i class="fas fa-server" style="color:#4F46E5"></i>Localhost</h2>
+                    <button id="add-link-trigger-localhost" class="add-link-trigger" title="Add a link to Localhost" aria-label="Add a link to Localhost"><i class="fas fa-plus"></i></button>
+                </div>
+                <div class="space-y-1.5">
+                    <a href="http://localhost:8000" target="_blank" class="link-card" style="--brand:#FF2D20" title="Laravel">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#laravel"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Laravel</span><span class="link-sub">:8000</span></span>
                     </a>
-                    
-                    <a href="http://localhost:3000" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-green-100 dark:bg-green-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fab fa-vuejs text-green-600 dark:text-green-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">Vue.js App</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">:3000</p>
-                        </div>
+                    <a href="http://localhost:3000" target="_blank" class="link-card" style="--brand:#4FC08D" title="Vue.js">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#vuedotjs"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Vue.js</span><span class="link-sub">:3000</span></span>
                     </a>
-                    
-                    <a href="http://localhost:5173" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-purple-100 dark:bg-purple-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fas fa-bolt text-purple-600 dark:text-purple-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">Vite Dev</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">:5173</p>
-                        </div>
+                    <a href="http://localhost:5173" target="_blank" class="link-card" style="--brand:#9135FF" title="Vite">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#vite"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Vite</span><span class="link-sub">:5173</span></span>
                     </a>
-                    
-                    <a href="http://localhost:8080" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fab fa-node-js text-blue-600 dark:text-blue-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">Node.js App</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">:8080</p>
-                        </div>
+                    <a href="http://localhost:8080" target="_blank" class="link-card" style="--brand:#5FA04E" title="Node.js">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#nodedotjs"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Node.js</span><span class="link-sub">:8080</span></span>
                     </a>
-                    <div id="custom-links-localhost" class="space-y-3"></div>
-                    <div id="add-link-form-localhost" class="hidden space-y-2">
+                    <a href="http://localhost:3001" target="_blank" class="link-card" style="--brand:#61DAFB" title="React / Next.js">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#react"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">React / Next.js</span><span class="link-sub">:3001</span></span>
+                    </a>
+                    <a href="http://localhost:4200" target="_blank" class="link-card brand-mono" title="Angular">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#angular"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Angular</span><span class="link-sub">:4200</span></span>
+                    </a>
+                    <a href="http://localhost:4321" target="_blank" class="link-card" style="--brand:#BC52EE" title="Astro">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#astro"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Astro</span><span class="link-sub">:4321</span></span>
+                    </a>
+                    <a href="http://localhost:5000" target="_blank" class="link-card" style="--brand:#3BABC3" title="Flask">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#flask"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Flask</span><span class="link-sub">:5000</span></span>
+                    </a>
+                    <a href="http://localhost:6006" target="_blank" class="link-card" style="--brand:#FF4785" title="Storybook">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#storybook"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Storybook</span><span class="link-sub">:6006</span></span>
+                    </a>
+                    <a href="http://localhost:8888" target="_blank" class="link-card" style="--brand:#F37626" title="Jupyter">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#jupyter"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Jupyter</span><span class="link-sub">:8888</span></span>
+                    </a>
+                    <div id="custom-links-localhost" class="space-y-1.5"></div>
+                    <div id="add-link-form-localhost" class="hidden space-y-2 pt-1">
                         <input type="text" placeholder="Title" class="add-link-title w-full p-2 text-sm border border-gray-200 dark:border-dark-border rounded bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary" />
                         <input type="text" placeholder="https://example.com" class="add-link-url w-full p-2 text-sm border border-gray-200 dark:border-dark-border rounded bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary" />
                         <div class="flex space-x-2">
@@ -266,60 +397,58 @@
                             <button class="add-link-cancel flex-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm py-1.5 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">Cancel</button>
                         </div>
                     </div>
-                    <button id="add-link-trigger-localhost" class="add-link-trigger w-full text-center text-xs text-gray-500 dark:text-gray-400 hover:text-primary dark:hover:text-primary border border-dashed border-gray-300 dark:border-dark-border rounded-lg py-2 transition-colors">
-                        <i class="fas fa-plus mr-1"></i>Add Link
-                    </button>
                 </div>
             </section>
 
             <!-- AI Tools -->
             <section class="fade-in">
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
-                    <i class="fas fa-robot text-secondary mr-2"></i>
-                    AI Tools
-                </h2>
-                <div class="space-y-3">
-                    <a href="https://chat.openai.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-green-100 dark:bg-green-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fas fa-comments text-green-600 dark:text-green-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">ChatGPT</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">AI Assistant</p>
-                        </div>
+                <div class="section-head">
+                    <h2><i class="fas fa-robot" style="color:#10B981"></i>AI Tools</h2>
+                    <button id="add-link-trigger-ai-tools" class="add-link-trigger" title="Add a link to AI Tools" aria-label="Add a link to AI Tools"><i class="fas fa-plus"></i></button>
+                </div>
+                <div class="space-y-1.5">
+                    <a href="https://chatgpt.com" target="_blank" class="link-card brand-img" style="--brand:#6B7280" title="ChatGPT">
+                        <span class="brand-box"><img src="https://www.google.com/s2/favicons?domain=chatgpt.com&sz=64" alt="" class="w-4 h-4 rounded-sm" loading="lazy" referrerpolicy="no-referrer"/></span>
+                        <span class="min-w-0"><span class="link-title">ChatGPT</span><span class="link-sub">OpenAI</span></span>
                     </a>
-                    
-                    <a href="https://claude.ai" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fas fa-brain text-orange-600 dark:text-orange-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">Claude</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Anthropic AI</p>
-                        </div>
+                    <a href="https://claude.ai" target="_blank" class="link-card" style="--brand:#D97757" title="Claude">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#claude"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Claude</span><span class="link-sub">Anthropic</span></span>
                     </a>
-                    
-                    <a href="https://github.com/features/copilot" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-gray-100 dark:bg-gray-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fab fa-github text-gray-600 dark:text-gray-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">GitHub Copilot</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Code Assistant</p>
-                        </div>
+                    <a href="https://gemini.google.com" target="_blank" class="link-card" style="--brand:#8E75B2" title="Gemini">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#googlegemini"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Gemini</span><span class="link-sub">Google</span></span>
                     </a>
-                    
-                    <a href="https://labs.openai.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-pink-100 dark:bg-pink-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fas fa-image text-pink-600 dark:text-pink-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">DALL·E</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">AI Image Generator</p>
-                        </div>
+                    <a href="https://github.com/features/copilot" target="_blank" class="link-card brand-mono" title="GitHub Copilot">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#githubcopilot"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">GitHub Copilot</span><span class="link-sub">Code assistant</span></span>
                     </a>
-                    <div id="custom-links-ai-tools" class="space-y-3"></div>
-                    <div id="add-link-form-ai-tools" class="hidden space-y-2">
+                    <a href="https://www.perplexity.ai" target="_blank" class="link-card" style="--brand:#1FB8CD" title="Perplexity">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#perplexity"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Perplexity</span><span class="link-sub">AI search</span></span>
+                    </a>
+                    <a href="https://chat.deepseek.com" target="_blank" class="link-card" style="--brand:#5786FE" title="DeepSeek">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#deepseek"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">DeepSeek</span><span class="link-sub">AI chat</span></span>
+                    </a>
+                    <a href="https://chat.mistral.ai" target="_blank" class="link-card" style="--brand:#FA520F" title="Le Chat">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#mistralai"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Le Chat</span><span class="link-sub">Mistral AI</span></span>
+                    </a>
+                    <a href="https://notebook.google.com" target="_blank" class="link-card brand-mono" title="NotebookLM">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#notebooklm"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">NotebookLM</span><span class="link-sub">Research notes</span></span>
+                    </a>
+                    <a href="https://huggingface.co" target="_blank" class="link-card" style="--brand:#FFD21E" title="Hugging Face">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#huggingface"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Hugging Face</span><span class="link-sub">Models &amp; datasets</span></span>
+                    </a>
+                    <a href="https://cursor.com" target="_blank" class="link-card brand-mono" title="Cursor">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#cursor"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Cursor</span><span class="link-sub">AI code editor</span></span>
+                    </a>
+                    <div id="custom-links-ai-tools" class="space-y-1.5"></div>
+                    <div id="add-link-form-ai-tools" class="hidden space-y-2 pt-1">
                         <input type="text" placeholder="Title" class="add-link-title w-full p-2 text-sm border border-gray-200 dark:border-dark-border rounded bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary" />
                         <input type="text" placeholder="https://example.com" class="add-link-url w-full p-2 text-sm border border-gray-200 dark:border-dark-border rounded bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary" />
                         <div class="flex space-x-2">
@@ -327,60 +456,58 @@
                             <button class="add-link-cancel flex-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm py-1.5 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">Cancel</button>
                         </div>
                     </div>
-                    <button id="add-link-trigger-ai-tools" class="add-link-trigger w-full text-center text-xs text-gray-500 dark:text-gray-400 hover:text-primary dark:hover:text-primary border border-dashed border-gray-300 dark:border-dark-border rounded-lg py-2 transition-colors">
-                        <i class="fas fa-plus mr-1"></i>Add Link
-                    </button>
                 </div>
             </section>
 
-            <!-- Productivity Tools -->
+            <!-- Productivity -->
             <section class="fade-in">
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
-                    <i class="fas fa-tools text-blue-600 mr-2"></i>
-                    Productivity Tools
-                </h2>
-                <div class="space-y-3">
-                    <a href="https://vscode.dev" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fas fa-code text-blue-600 dark:text-blue-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">VS Code Web</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Online Editor</p>
-                        </div>
+                <div class="section-head">
+                    <h2><i class="fas fa-toolbox" style="color:#2563EB"></i>Productivity</h2>
+                    <button id="add-link-trigger-productivity" class="add-link-trigger" title="Add a link to Productivity" aria-label="Add a link to Productivity"><i class="fas fa-plus"></i></button>
+                </div>
+                <div class="space-y-1.5">
+                    <a href="https://vscode.dev" target="_blank" class="link-card brand-img" style="--brand:#6B7280" title="VS Code Web">
+                        <span class="brand-box"><img src="https://www.google.com/s2/favicons?domain=vscode.dev&sz=64" alt="" class="w-4 h-4 rounded-sm" loading="lazy" referrerpolicy="no-referrer"/></span>
+                        <span class="min-w-0"><span class="link-title">VS Code Web</span><span class="link-sub">Online editor</span></span>
                     </a>
-                    
-                    <a href="https://github.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-gray-100 dark:bg-gray-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fab fa-github text-gray-600 dark:text-gray-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">GitHub</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Code Repository</p>
-                        </div>
+                    <a href="https://github.com" target="_blank" class="link-card brand-mono" title="GitHub">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#github"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">GitHub</span><span class="link-sub">Repositories</span></span>
                     </a>
-                    
-                    <a href="https://www.notion.so" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-black dark:bg-white rounded-lg flex items-center justify-center mr-3">
-                            <i class="fas fa-sticky-note text-white dark:text-black"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">Notion</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Notes & Docs</p>
-                        </div>
+                    <a href="https://www.notion.so" target="_blank" class="link-card brand-mono" title="Notion">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#notion"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Notion</span><span class="link-sub">Notes &amp; docs</span></span>
                     </a>
-                    
-                    <a href="https://web.postman.co" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fas fa-satellite-dish text-orange-600 dark:text-orange-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">Postman</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">API Testing</p>
-                        </div>
+                    <a href="https://web.postman.co" target="_blank" class="link-card" style="--brand:#FF6C37" title="Postman">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#postman"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Postman</span><span class="link-sub">API testing</span></span>
                     </a>
-                    <div id="custom-links-productivity" class="space-y-3"></div>
-                    <div id="add-link-form-productivity" class="hidden space-y-2">
+                    <a href="https://vercel.com/dashboard" target="_blank" class="link-card brand-mono" title="Vercel">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#vercel"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Vercel</span><span class="link-sub">Deployments</span></span>
+                    </a>
+                    <a href="https://app.netlify.com" target="_blank" class="link-card brand-mono" title="Netlify">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#netlify"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Netlify</span><span class="link-sub">Deployments</span></span>
+                    </a>
+                    <a href="https://dash.cloudflare.com" target="_blank" class="link-card" style="--brand:#F38020" title="Cloudflare">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#cloudflare"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Cloudflare</span><span class="link-sub">DNS &amp; edge</span></span>
+                    </a>
+                    <a href="https://supabase.com/dashboard" target="_blank" class="link-card" style="--brand:#3FCF8E" title="Supabase">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#supabase"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Supabase</span><span class="link-sub">Postgres backend</span></span>
+                    </a>
+                    <a href="https://console.firebase.google.com" target="_blank" class="link-card" style="--brand:#DD2C00" title="Firebase">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#firebase"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Firebase</span><span class="link-sub">Google backend</span></span>
+                    </a>
+                    <a href="https://hub.docker.com" target="_blank" class="link-card" style="--brand:#6172FF" title="Docker Hub">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#docker"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Docker Hub</span><span class="link-sub">Container images</span></span>
+                    </a>
+                    <div id="custom-links-productivity" class="space-y-1.5"></div>
+                    <div id="add-link-form-productivity" class="hidden space-y-2 pt-1">
                         <input type="text" placeholder="Title" class="add-link-title w-full p-2 text-sm border border-gray-200 dark:border-dark-border rounded bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary" />
                         <input type="text" placeholder="https://example.com" class="add-link-url w-full p-2 text-sm border border-gray-200 dark:border-dark-border rounded bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary" />
                         <div class="flex space-x-2">
@@ -388,60 +515,58 @@
                             <button class="add-link-cancel flex-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm py-1.5 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">Cancel</button>
                         </div>
                     </div>
-                    <button id="add-link-trigger-productivity" class="add-link-trigger w-full text-center text-xs text-gray-500 dark:text-gray-400 hover:text-primary dark:hover:text-primary border border-dashed border-gray-300 dark:border-dark-border rounded-lg py-2 transition-colors">
-                        <i class="fas fa-plus mr-1"></i>Add Link
-                    </button>
                 </div>
             </section>
 
-            <!-- Reference / Learning -->
+            <!-- Learning -->
             <section class="fade-in">
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
-                    <i class="fas fa-book text-purple-600 mr-2"></i>
-                    Learning
-                </h2>
-                <div class="space-y-3">
-                    <a href="https://developer.mozilla.org" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fab fa-firefox text-orange-600 dark:text-orange-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">MDN Docs</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Web Reference</p>
-                        </div>
+                <div class="section-head">
+                    <h2><i class="fas fa-book" style="color:#9333EA"></i>Learning</h2>
+                    <button id="add-link-trigger-learning" class="add-link-trigger" title="Add a link to Learning" aria-label="Add a link to Learning"><i class="fas fa-plus"></i></button>
+                </div>
+                <div class="space-y-1.5">
+                    <a href="https://developer.mozilla.org" target="_blank" class="link-card brand-mono" title="MDN Docs">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#mdnwebdocs"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">MDN Docs</span><span class="link-sub">Web reference</span></span>
                     </a>
-                    
-                    <a href="https://stackoverflow.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-orange-100 dark:bg-orange-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fab fa-stack-overflow text-orange-600 dark:text-orange-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">Stack Overflow</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Q&A Community</p>
-                        </div>
+                    <a href="https://stackoverflow.com" target="_blank" class="link-card" style="--brand:#F58025" title="Stack Overflow">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#stackoverflow"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Stack Overflow</span><span class="link-sub">Q&amp;A community</span></span>
                     </a>
-                    
-                    <a href="https://css-tricks.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fab fa-css3-alt text-blue-600 dark:text-blue-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">CSS-Tricks</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">CSS Learning</p>
-                        </div>
+                    <a href="https://css-tricks.com" target="_blank" class="link-card brand-img" style="--brand:#6B7280" title="CSS-Tricks">
+                        <span class="brand-box"><img src="https://www.google.com/s2/favicons?domain=css-tricks.com&sz=64" alt="" class="w-4 h-4 rounded-sm" loading="lazy" referrerpolicy="no-referrer"/></span>
+                        <span class="min-w-0"><span class="link-title">CSS-Tricks</span><span class="link-sub">CSS learning</span></span>
                     </a>
-                    
-                    <a href="https://devdocs.io" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-gray-100 dark:bg-gray-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fas fa-file-code text-gray-600 dark:text-gray-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">DevDocs</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">API Reference</p>
-                        </div>
+                    <a href="https://devdocs.io" target="_blank" class="link-card brand-img" style="--brand:#6B7280" title="DevDocs">
+                        <span class="brand-box"><img src="https://www.google.com/s2/favicons?domain=devdocs.io&sz=64" alt="" class="w-4 h-4 rounded-sm" loading="lazy" referrerpolicy="no-referrer"/></span>
+                        <span class="min-w-0"><span class="link-title">DevDocs</span><span class="link-sub">API reference</span></span>
                     </a>
-                    <div id="custom-links-learning" class="space-y-3"></div>
-                    <div id="add-link-form-learning" class="hidden space-y-2">
+                    <a href="https://roadmap.sh" target="_blank" class="link-card brand-mono" title="roadmap.sh">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#roadmapdotsh"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">roadmap.sh</span><span class="link-sub">Learning paths</span></span>
+                    </a>
+                    <a href="https://leetcode.com" target="_blank" class="link-card" style="--brand:#FFA116" title="LeetCode">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#leetcode"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">LeetCode</span><span class="link-sub">Problem solving</span></span>
+                    </a>
+                    <a href="https://www.freecodecamp.org" target="_blank" class="link-card brand-mono" title="freeCodeCamp">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#freecodecamp"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">freeCodeCamp</span><span class="link-sub">Free courses</span></span>
+                    </a>
+                    <a href="https://www.npmjs.com" target="_blank" class="link-card" style="--brand:#CB3837" title="npm">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#npm"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">npm</span><span class="link-sub">Package registry</span></span>
+                    </a>
+                    <a href="https://regex101.com" target="_blank" class="link-card brand-img" style="--brand:#6B7280" title="regex101">
+                        <span class="brand-box"><img src="https://www.google.com/s2/favicons?domain=regex101.com&sz=64" alt="" class="w-4 h-4 rounded-sm" loading="lazy" referrerpolicy="no-referrer"/></span>
+                        <span class="min-w-0"><span class="link-title">regex101</span><span class="link-sub">Regex tester</span></span>
+                    </a>
+                    <a href="https://jwt.io" target="_blank" class="link-card brand-mono" title="jwt.io">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#jsonwebtokens"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">jwt.io</span><span class="link-sub">JWT debugger</span></span>
+                    </a>
+                    <div id="custom-links-learning" class="space-y-1.5"></div>
+                    <div id="add-link-form-learning" class="hidden space-y-2 pt-1">
                         <input type="text" placeholder="Title" class="add-link-title w-full p-2 text-sm border border-gray-200 dark:border-dark-border rounded bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary" />
                         <input type="text" placeholder="https://example.com" class="add-link-url w-full p-2 text-sm border border-gray-200 dark:border-dark-border rounded bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary" />
                         <div class="flex space-x-2">
@@ -449,59 +574,58 @@
                             <button class="add-link-cancel flex-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm py-1.5 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">Cancel</button>
                         </div>
                     </div>
-                    <button id="add-link-trigger-learning" class="add-link-trigger w-full text-center text-xs text-gray-500 dark:text-gray-400 hover:text-primary dark:hover:text-primary border border-dashed border-gray-300 dark:border-dark-border rounded-lg py-2 transition-colors">
-                        <i class="fas fa-plus mr-1"></i>Add Link
-                    </button>
                 </div>
             </section>
 
-            <!-- Fun / Misc -->
+            <!-- Entertainment -->
             <section class="fade-in">
-                <h2 class="text-xl font-semibold text-gray-900 dark:text-white mb-4 flex items-center">
-                    <i class="fas fa-gamepad text-pink-600 mr-2"></i>
-                    Entertainment 
-                </h2>
-                <div class="space-y-3">
-                    <a href="https://www.youtube.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-red-100 dark:bg-red-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fab fa-youtube text-red-600 dark:text-red-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">YouTube</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Entertainment</p>
-                        </div>
+                <div class="section-head">
+                    <h2><i class="fas fa-gamepad" style="color:#DB2777"></i>Entertainment</h2>
+                    <button id="add-link-trigger-entertainment" class="add-link-trigger" title="Add a link to Entertainment" aria-label="Add a link to Entertainment"><i class="fas fa-plus"></i></button>
+                </div>
+                <div class="space-y-1.5">
+                    <a href="https://www.youtube.com" target="_blank" class="link-card" style="--brand:#FF0000" title="YouTube">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#youtube"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">YouTube</span><span class="link-sub">Videos</span></span>
                     </a>
-                    <a href="https://www.netflix.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-red-100 dark:bg-red-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <svg class="w-6 h-6 text-red-600 dark:text-red-400" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M5.398 0v.006c3.028 8.556 5.37 15.175 8.348 23.596 2.344.058 4.85.398 4.854.398-2.8-7.924-5.923-16.747-8.487-24zm8.489 0v9.63L18.6 22.951c-.043-7.86-.004-15.71.002-22.95zM5.398 1.05V24c.027-.006 3.04.49 4.854.398C8.96 17.446 6.618 10.27 5.398 1.05z"/>
-                            </svg>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">Netflix</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Movies & Series</p>
-                        </div>
+                    <a href="https://www.netflix.com" target="_blank" class="link-card" style="--brand:#E50914" title="Netflix">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#netflix"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Netflix</span><span class="link-sub">Movies &amp; series</span></span>
                     </a>
-                    <a href="https://www.spotify.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-green-100 dark:bg-green-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fab fa-spotify text-green-600 dark:text-green-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">Spotify</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Music Streaming</p>
-                        </div>
+                    <a href="https://open.spotify.com" target="_blank" class="link-card" style="--brand:#1ED760" title="Spotify">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#spotify"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Spotify</span><span class="link-sub">Music</span></span>
                     </a>
-                    <a href="https://www.kabbik.com" target="_blank" class="flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover">
-                        <div class="w-10 h-10 bg-purple-100 dark:bg-purple-900/20 rounded-lg flex items-center justify-center mr-3">
-                            <i class="fas fa-headphones text-purple-600 dark:text-purple-400"></i>
-                        </div>
-                        <div>
-                            <p class="font-medium text-gray-900 dark:text-white">Kabbik</p>
-                            <p class="text-sm text-gray-500 dark:text-gray-400">Audiobook</p>
-                        </div>
+                    <a href="https://music.youtube.com" target="_blank" class="link-card" style="--brand:#FF0000" title="YouTube Music">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#youtubemusic"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">YouTube Music</span><span class="link-sub">Music</span></span>
                     </a>
-                    <div id="custom-links-entertainment" class="space-y-3"></div>
-                    <div id="add-link-form-entertainment" class="hidden space-y-2">
+                    <a href="https://www.twitch.tv" target="_blank" class="link-card" style="--brand:#9146FF" title="Twitch">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#twitch"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Twitch</span><span class="link-sub">Live streams</span></span>
+                    </a>
+                    <a href="https://soundcloud.com" target="_blank" class="link-card" style="--brand:#FF5500" title="SoundCloud">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#soundcloud"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">SoundCloud</span><span class="link-sub">Music &amp; podcasts</span></span>
+                    </a>
+                    <a href="https://www.kabbik.com" target="_blank" class="link-card brand-img" style="--brand:#6B7280" title="Kabbik">
+                        <span class="brand-box"><img src="https://www.google.com/s2/favicons?domain=www.kabbik.com&sz=64" alt="" class="w-4 h-4 rounded-sm" loading="lazy" referrerpolicy="no-referrer"/></span>
+                        <span class="min-w-0"><span class="link-title">Kabbik</span><span class="link-sub">Audiobooks</span></span>
+                    </a>
+                    <a href="https://news.ycombinator.com" target="_blank" class="link-card" style="--brand:#F0652F" title="Hacker News">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#ycombinator"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Hacker News</span><span class="link-sub">Tech news</span></span>
+                    </a>
+                    <a href="https://dev.to" target="_blank" class="link-card brand-mono" title="DEV Community">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#devdotto"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">DEV Community</span><span class="link-sub">Dev articles</span></span>
+                    </a>
+                    <a href="https://www.producthunt.com" target="_blank" class="link-card" style="--brand:#DA552F" title="Product Hunt">
+                        <span class="brand-box"><svg class="w-4 h-4" fill="currentColor" aria-hidden="true"><use href="icons.svg#producthunt"/></svg></span>
+                        <span class="min-w-0"><span class="link-title">Product Hunt</span><span class="link-sub">New tools daily</span></span>
+                    </a>
+                    <div id="custom-links-entertainment" class="space-y-1.5"></div>
+                    <div id="add-link-form-entertainment" class="hidden space-y-2 pt-1">
                         <input type="text" placeholder="Title" class="add-link-title w-full p-2 text-sm border border-gray-200 dark:border-dark-border rounded bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary" />
                         <input type="text" placeholder="https://example.com" class="add-link-url w-full p-2 text-sm border border-gray-200 dark:border-dark-border rounded bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-primary" />
                         <div class="flex space-x-2">
@@ -509,11 +633,9 @@
                             <button class="add-link-cancel flex-1 bg-gray-200 dark:bg-gray-700 text-gray-700 dark:text-gray-200 text-sm py-1.5 rounded hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors">Cancel</button>
                         </div>
                     </div>
-                    <button id="add-link-trigger-entertainment" class="add-link-trigger w-full text-center text-xs text-gray-500 dark:text-gray-400 hover:text-primary dark:hover:text-primary border border-dashed border-gray-300 dark:border-dark-border rounded-lg py-2 transition-colors">
-                        <i class="fas fa-plus mr-1"></i>Add Link
-                    </button>
                 </div>
             </section>
+
         </div>
 
         <!-- Bottom Widgets -->
@@ -634,17 +756,26 @@
             <h3 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">Keyboard Shortcuts</h3>
             <div class="space-y-2 text-sm">
                 <div class="flex justify-between">
-                    <span class="text-gray-600 dark:text-gray-400">Search</span>
-                    <kbd class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">Ctrl+K</kbd>
+                    <span class="text-gray-600 dark:text-gray-400">Command palette</span>
+                    <kbd class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">Ctrl/⌘+K or /</kbd>
                 </div>
                 <div class="flex justify-between">
-                    <span class="text-gray-600 dark:text-gray-400">Toggle Theme</span>
-                    <kbd class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">Ctrl+Shift+T</kbd>
+                    <span class="text-gray-600 dark:text-gray-400">Move in results</span>
+                    <kbd class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">↑ / ↓</kbd>
                 </div>
                 <div class="flex justify-between">
-                    <span class="text-gray-600 dark:text-gray-400">Focus Timer</span>
+                    <span class="text-gray-600 dark:text-gray-400">Toggle theme</span>
+                    <kbd class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">Alt+Shift+D</kbd>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600 dark:text-gray-400">Start / pause timer</span>
                     <kbd class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">Space</kbd>
                 </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-600 dark:text-gray-400">Show this help</span>
+                    <kbd class="bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded">?</kbd>
+                </div>
+                <p class="pt-2 text-xs text-gray-500 dark:text-gray-400">Palette prefixes: <code>gh</code> <code>npm</code> <code>mdn</code> <code>so</code> <code>yt</code> <code>py</code> <code>can</code> <code>gpt</code> <code>claude</code> <code>gem</code> <code>pplx</code> <code>g</code>, or <code>:3000</code> for any localhost port.</p>
             </div>
             <button id="close-shortcuts" class="mt-4 w-full bg-primary text-white py-2 rounded hover:bg-indigo-600 transition-colors">
                 Close

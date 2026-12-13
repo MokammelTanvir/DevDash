@@ -10,7 +10,10 @@ A beautiful, feature-rich Chrome extension that replaces your new tab page with 
 - **📝 Quick Notes** - Todo list with persistence
 - **🔗 Developer Links** - Quick access to localhost servers and dev tools
 - **➕ Custom Links** - Add and remove your own links in any section
-- **🤖 AI Tools** - Direct links to ChatGPT, Claude, GitHub Copilot
+- **⌨️ Command Palette** - `Ctrl/⌘+K` or `/` to fuzzy-search every link, with prefixes like `gh`, `npm`, `mdn`, `so`, `yt` and `:3000`
+- **🤖 Ask AI** - Send any query straight to ChatGPT, Claude, Perplexity or Gemini from the palette
+- **🟢 Live Localhost Status** - Status dots show which dev-server ports are actually running
+- **🎨 Official Brand Icons** - Compact link cards with each tool's official logo and brand color (Laravel, Vue, React, Angular, Claude, Gemini, GitHub, Netflix, …)
 - **🎯 Productivity Hub** - Links to essential developer resources
 - **✨ Animations** - Smooth particles background and Lottie animations
 - **📱 Responsive** - Works perfectly on all screen sizes
@@ -121,6 +124,7 @@ DevDash/
 ├── package.json           # Dev-only tooling (Tailwind CLI)
 ├── tsparticles.bundle.min.js  # Particle animations
 ├── lottie-player.js       # Lottie animations
+├── icons.svg              # Brand icon sprite (Simple Icons, CC0)
 ├── icon*.png              # Extension icons
 ├── LICENSE                # MIT License
 └── README.md              # This file
@@ -152,6 +156,19 @@ The extension is built with modern web technologies and follows Chrome Extension
 - Falls back to a fully local, page-only timer when `chrome.alarms` isn't available (e.g. previewing `index.html` outside an installed extension)
 - Browser notifications with fallbacks, audio alerts (when permitted), visual progress indicator, and a session counter for the current cycle
 
+### Command Palette
+
+- `Ctrl+K` / `⌘K` or `/` focuses it; `↑`/`↓` to move, `Enter` to open, `Esc` to clear or close; `?` shows all shortcuts
+- Typing fuzzy-matches every link on the page, including your custom links
+- Prefixes: `gh`, `npm`, `mdn`, `so`, `yt`, `py`, `can` (search that site), `g` (web search), `:PORT` (open `http://localhost:PORT`)
+- Ask AI: `gpt`, `claude` and `pplx` open a new chat with your prompt prefilled. Gemini has no prefill URL, so `gem` copies the prompt and opens Gemini for you to paste
+- Plain web searches go to your default search engine (`chrome.search`), with Google as the fallback outside the extension
+
+### Localhost Status
+
+- Each localhost link (including custom ones) is probed every 10 seconds while the tab is visible
+- Uses a `no-cors` fetch, allowed by the manifest CSP's `connect-src`, so it needs no host permission. Probes of stopped servers show up as `ERR_CONNECTION_REFUSED` lines in DevTools; that is expected
+
 ### Theme Management
 
 - Light mode
@@ -162,11 +179,13 @@ The extension is built with modern web technologies and follows Chrome Extension
 
 ### Quick Access Links
 
-- Localhost servers (3000, 8000, 5173, etc.)
-- AI tools (ChatGPT, Claude, Copilot)
+- Localhost servers: Laravel :8000, Vue :3000, Vite :5173, Node :8080, React/Next :3001, Angular :4200, Astro :4321, Flask :5000, Storybook :6006, Jupyter :8888, each with a live running/not-running dot
+- AI tools: ChatGPT, Claude, Gemini, GitHub Copilot, Perplexity, DeepSeek, Le Chat, NotebookLM, Hugging Face, Cursor
+- Productivity: VS Code Web, GitHub, Notion, Postman, Vercel, Netlify, Cloudflare, Supabase, Firebase, Docker Hub
+- Learning: MDN, Stack Overflow, CSS-Tricks, DevDocs, roadmap.sh, LeetCode, freeCodeCamp, npm, regex101, jwt.io
 - Developer resources (GitHub, Stack Overflow, etc.)
 - Productivity tools
-- Your own custom links, added per-section with the "Add Link" button and synced across devices
+- Your own custom links, added with the small **+** button next to each section title and synced across devices
 
 ### Error Handling
 
@@ -185,11 +204,16 @@ The extension is built with modern web technologies and follows Chrome Extension
 
 ## 🔄 Changelog
 
+- **v1.5** - Compact 5-column link grid with official brand SVG icons (Simple Icons sprite) and more links per column, unified social/Google icon buttons, slimmer "+" add-link buttons; command palette with prefixes and Ask AI (ChatGPT, Claude, Gemini, Perplexity), live localhost status dots, updated links (chatgpt.com, x.com, Gemini replaces the retired DALL·E labs page), `chrome.search` for web searches, and fixed shortcuts (theme is now `Alt+Shift+D`, since Chrome reserves `Ctrl+Shift+T`; `⌘K` works on macOS; `?` opens the help)
 - **v1.4** - Fixed a dead Google Meet icon URL (now served from Google's own CDN)
 - **v1.3** - Replaced the Tailwind Play CDN (runtime JIT compiler + console warning) with a precompiled production `tailwind-output.css`
 - **v1.2** - Full Pomodoro cycles (short + long breaks) with user-configurable durations via a settings panel on the timer card
 - **v1.1** - Background-capable Pomodoro timer (`chrome.alarms` + `background.js`), cross-device sync (`chrome.storage.sync`) for theme/name/todos, and per-section custom links
 - **v1.0** - Initial release: added MIT LICENSE, removed dead files and an unused `notifications` permission, fixed a Space-key shortcut bug, and defaulted new installs to the OS theme instead of always-light
+
+## 🎨 Icons
+
+Brand icons come from [Simple Icons](https://simpleicons.org) (CC0 1.0) and are bundled in `icons.svg` as `<symbol>`s, referenced with `<use href="icons.svg#slug">`. Brands that Simple Icons doesn't carry (ChatGPT, VS Code, CSS-Tricks, DevDocs, regex101, Kabbik) use the site's own favicon via Google's favicon service; LinkedIn uses Font Awesome. All logos are trademarks of their owners.
 
 ## 📝 License
 

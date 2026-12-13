@@ -303,19 +303,375 @@ function updateDevTip() {
     }
 }
 
-// Search Functionality
+// ---- Command Palette (search bar) ----
+// Fuzzy-searches every link on the page (built-in + custom + hub), supports
+// prefix commands (gh, npm, mdn, …, gpt, claude, gem, pplx, :PORT) and
+// "Ask AI" actions. Results are built with textContent only (no innerHTML).
 const searchBar = document.getElementById('search-bar');
+const paletteResults = document.getElementById('palette-results');
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
-searchBar.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-        const query = searchBar.value.trim();
-        if (query) {
-            // Open Google search in new tab
-            window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, '_blank');
-            searchBar.value = '';
+function showToast(message) {
+    const toast = document.createElement('div');
+    toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-sm px-4 py-2 rounded-lg shadow-lg z-50';
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 3500);
+}
+
+function openUrl(url) {
+    window.open(url, '_blank', 'noopener');
+}
+
+function webSearch(query) {
+    // Respect the user's default search engine when running as an extension.
+    if (typeof chrome !== 'undefined' && chrome.search && chrome.search.query) {
+        chrome.search.query({ text: query, disposition: 'NEW_TAB' }).catch(() => {
+            openUrl(`https://www.google.com/search?q=${encodeURIComponent(query)}`);
+        });
+    } else {
+        openUrl(`https://www.google.com/search?q=${encodeURIComponent(query)}`);
+    }
+}
+
+async function copyText(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch (e) {
+        console.log('Clipboard write failed:', e);
+        return false;
+    }
+}
+
+// AI providers. `url` builds a prefilled-prompt link; providers without a
+// working prefill URL copy the prompt and open the app instead.
+const aiProviders = [
+    { key: 'gpt', name: 'ChatGPT', icon: 'fas fa-comments', url: q => `https://chatgpt.com/?q=${encodeURIComponent(q)}` },
+    { key: 'claude', name: 'Claude', icon: 'fas fa-brain', url: q => `https://claude.ai/new?q=${encodeURIComponent(q)}` },
+    { key: 'gem', name: 'Gemini', icon: 'fas fa-gem', copyOpen: 'https://gemini.google.com/app' },
+    { key: 'pplx', name: 'Perplexity', icon: 'fas fa-magnifying-glass', url: q => `https://www.perplexity.ai/search?q=${encodeURIComponent(q)}` }
+];
+
+async function askAI(provider, prompt) {
+    if (provider.url) {
+        openUrl(provider.url(prompt));
+        return;
+    }
+    const copied = await copyText(prompt);
+    openUrl(provider.copyOpen);
+    showToast(copied
+        ? `Prompt copied — paste it into ${provider.name} with ${isMac ? '⌘' : 'Ctrl'}+V`
+        : `Opened ${provider.name} (couldn't copy the prompt)`);
+}
+
+const searchPrefixes = [
+    { key: 'gh', name: 'GitHub', icon: 'fab fa-github', url: q => `https://github.com/search?q=${encodeURIComponent(q)}&type=repositories` },
+    { key: 'npm', name: 'npm', icon: 'fab fa-npm', url: q => `https://www.npmjs.com/search?q=${encodeURIComponent(q)}` },
+    { key: 'mdn', name: 'MDN', icon: 'fab fa-firefox', url: q => `https://developer.mozilla.org/en-US/search?q=${encodeURIComponent(q)}` },
+    { key: 'so', name: 'Stack Overflow', icon: 'fab fa-stack-overflow', url: q => `https://stackoverflow.com/search?q=${encodeURIComponent(q)}` },
+    { key: 'yt', name: 'YouTube', icon: 'fab fa-youtube', url: q => `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}` },
+    { key: 'py', name: 'PyPI', icon: 'fab fa-python', url: q => `https://pypi.org/search/?q=${encodeURIComponent(q)}` },
+    { key: 'can', name: 'Can I use', icon: 'fas fa-check-double', url: q => `https://caniuse.com/?search=${encodeURIComponent(q)}` },
+    { key: 'g', name: 'the web', icon: 'fas fa-globe', run: q => webSearch(q) }
+];
+
+function collectLinks() {
+    const seen = new Set();
+    const links = [];
+    const add = (title, url, group) => {
+        if (!title || !url || seen.has(url + '|' + title)) return;
+        seen.add(url + '|' + title);
+        links.push({ title, url, group });
+    };
+    // Built-in cards and hub chips
+    document.querySelectorAll('main a[href^="http"]').forEach(a => {
+        const section = a.closest('section');
+        const heading = section ? section.querySelector('h2') : null; // section name, e.g. "AI Tools"
+        const group = a.dataset.group || (heading ? heading.textContent.trim() : '');
+        const titleEl = a.querySelector('.link-title');
+        const title = titleEl ? titleEl.textContent.trim() : (a.getAttribute('title') || a.textContent.replace(/\s+/g, ' ').trim());
+        add(title || a.getAttribute('title') || a.href, a.href, group);
+    });
+    // Custom links (rendered as divs, so read from data)
+    Object.keys(customLinks).forEach(key => {
+        (customLinks[key] || []).forEach(l => add(l.title, l.url, 'Custom'));
+    });
+    return links;
+}
+
+// Simple fuzzy score: prefix > word-start > substring > subsequence.
+function fuzzyScore(text, query) {
+    const t = text.toLowerCase();
+    const q = query.toLowerCase();
+    if (!q) return 0;
+    if (t.startsWith(q)) return 100 - t.length / 100;
+    if (t.split(/[\s./:()-]+/).some(w => w.startsWith(q))) return 80;
+    if (t.includes(q)) return 60;
+    let i = 0;
+    for (const ch of t) {
+        if (ch === q[i]) i++;
+        if (i === q.length) return 30;
+    }
+    return -1;
+}
+
+function buildPaletteItems(raw) {
+    const query = raw.trim();
+    const items = [];
+
+    if (!query) {
+        searchPrefixes.concat(aiProviders).forEach(p => {
+            items.push({
+                icon: p.icon,
+                title: `${p.key} <query>`,
+                subtitle: aiProviders.includes(p) ? `Ask ${p.name}` : `Search ${p.name}`,
+                hint: true,
+                run: () => { searchBar.value = p.key + ' '; renderPalette(); }
+            });
+        });
+        items.push({ icon: 'fas fa-server', title: ':<port>', subtitle: 'Open http://localhost:<port>', hint: true,
+            run: () => { searchBar.value = ':'; renderPalette(); } });
+        return items;
+    }
+
+    // :PORT or localhost:PORT
+    const portMatch = query.match(/^(?:localhost)?:(\d{2,5})(\/.*)?$/i);
+    if (portMatch) {
+        const url = `http://localhost:${portMatch[1]}${portMatch[2] || ''}`;
+        items.push({ icon: 'fas fa-server', title: `Open ${url}`, subtitle: 'Localhost', run: () => openUrl(url) });
+    }
+
+    // Prefix commands: "<key> <rest>"
+    const m = query.match(/^(\S+)\s+(.+)$/);
+    if (m) {
+        const key = m[1].toLowerCase();
+        const rest = m[2].trim();
+        const sp = searchPrefixes.find(p => p.key === key);
+        const ai = aiProviders.find(p => p.key === key);
+        if (sp) {
+            items.push({ icon: sp.icon, title: `Search ${sp.name}: ${rest}`, subtitle: `${key} prefix`,
+                run: () => (sp.run ? sp.run(rest) : openUrl(sp.url(rest))) });
+        } else if (ai) {
+            items.push({ icon: ai.icon, title: `Ask ${ai.name}: ${rest}`, subtitle: ai.url ? `${key} prefix` : `${key} prefix · copies the prompt`,
+                run: () => askAI(ai, rest) });
         }
     }
-});
+
+    // Link matches
+    const matches = collectLinks()
+        .map(l => ({ l, score: Math.max(fuzzyScore(l.title, query), fuzzyScore(l.url.replace(/^https?:\/\/(www\.)?/, ''), query) - 10) }))
+        .filter(x => x.score >= 0)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 6);
+    const strong = matches.filter(x => x.score >= 80);
+    const weak = matches.filter(x => x.score < 80);
+    const linkItem = x => ({
+        icon: 'fas fa-arrow-up-right-from-square',
+        title: x.l.title,
+        subtitle: `${x.l.group ? x.l.group + ' · ' : ''}${x.l.url.replace(/^https?:\/\//, '').replace(/\/$/, '')}`,
+        run: () => openUrl(x.l.url)
+    });
+
+    strong.forEach(x => items.push(linkItem(x)));
+    items.push({ icon: 'fas fa-globe', title: `Search the web: ${query}`, subtitle: 'Default search engine', run: () => webSearch(query) });
+    aiProviders.forEach(p => items.push({
+        icon: p.icon,
+        title: `Ask ${p.name}: ${query}`,
+        subtitle: p.url ? 'Opens a new chat with this prompt' : 'Copies the prompt and opens Gemini',
+        run: () => askAI(p, query)
+    }));
+    weak.forEach(x => items.push(linkItem(x)));
+    return items;
+}
+
+let paletteItems = [];
+let paletteIndex = 0;
+
+function closePalette() {
+    paletteResults.classList.add('hidden');
+    searchBar.setAttribute('aria-expanded', 'false');
+}
+
+function renderPalette() {
+    paletteItems = buildPaletteItems(searchBar.value);
+    paletteIndex = 0;
+    paletteResults.textContent = '';
+    if (paletteItems.length === 0) {
+        closePalette();
+        return;
+    }
+    if (!searchBar.value.trim()) {
+        const header = document.createElement('div');
+        header.className = 'px-3 pt-2 pb-1 text-xs uppercase tracking-wide text-gray-400';
+        header.textContent = 'Type to search links · prefixes:';
+        paletteResults.appendChild(header);
+    }
+    paletteItems.forEach((item, i) => {
+        const row = document.createElement('div');
+        row.className = 'palette-item flex items-center px-3 py-2 cursor-pointer text-sm';
+        row.setAttribute('role', 'option');
+        row.dataset.index = String(i);
+
+        const icon = document.createElement('i');
+        icon.className = `${item.icon} w-5 text-center mr-3 text-gray-400`;
+
+        const text = document.createElement('div');
+        text.className = 'flex-1 min-w-0';
+        const title = document.createElement('div');
+        title.className = `truncate text-gray-900 dark:text-white ${item.hint ? 'font-mono' : ''}`;
+        title.textContent = item.title;
+        const sub = document.createElement('div');
+        sub.className = 'truncate text-xs text-gray-500 dark:text-gray-400';
+        sub.textContent = item.subtitle || '';
+        text.appendChild(title);
+        text.appendChild(sub);
+
+        row.appendChild(icon);
+        row.appendChild(text);
+        row.addEventListener('mousemove', () => setPaletteIndex(i));
+        row.addEventListener('mousedown', (e) => {
+            e.preventDefault(); // keep focus in the input
+            runPaletteItem(i);
+        });
+        paletteResults.appendChild(row);
+    });
+    setPaletteIndex(0);
+    paletteResults.classList.remove('hidden');
+    searchBar.setAttribute('aria-expanded', 'true');
+}
+
+function setPaletteIndex(i) {
+    paletteIndex = i;
+    paletteResults.querySelectorAll('.palette-item').forEach(row => {
+        const active = Number(row.dataset.index) === i;
+        row.classList.toggle('palette-active', active);
+        row.setAttribute('aria-selected', active ? 'true' : 'false');
+        if (active) row.scrollIntoView({ block: 'nearest' });
+    });
+}
+
+function runPaletteItem(i) {
+    const item = paletteItems[i];
+    if (!item) return;
+    item.run();
+    if (!item.hint) {
+        searchBar.value = '';
+        closePalette();
+        searchBar.blur();
+    } else {
+        searchBar.focus();
+    }
+}
+
+if (searchBar && paletteResults) {
+    searchBar.addEventListener('input', renderPalette);
+    searchBar.addEventListener('focus', renderPalette);
+    searchBar.addEventListener('blur', () => setTimeout(closePalette, 100));
+    searchBar.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (paletteItems.length) setPaletteIndex((paletteIndex + 1) % paletteItems.length);
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (paletteItems.length) setPaletteIndex((paletteIndex - 1 + paletteItems.length) % paletteItems.length);
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (e.isComposing) return;
+            if (paletteResults.classList.contains('hidden')) renderPalette();
+            runPaletteItem(paletteIndex);
+        } else if (e.key === 'Escape') {
+            if (searchBar.value) {
+                searchBar.value = '';
+                renderPalette();
+            } else {
+                closePalette();
+                searchBar.blur();
+            }
+        }
+    });
+    const kbd = document.getElementById('palette-kbd');
+    if (kbd) kbd.textContent = isMac ? '⌘K' : 'Ctrl K';
+}
+
+// ---- Localhost live status ----
+// A no-cors fetch resolves (opaque) if something is listening on the port
+// and rejects quickly on "connection refused". Allowed by connect-src in
+// the manifest CSP; needs no host permission.
+const portStatusCache = new Map();
+
+async function probeUrl(url) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2000);
+    try {
+        await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: controller.signal });
+        return true;
+    } catch (e) {
+        return false;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function isLocalUrl(url) {
+    try {
+        const u = new URL(url);
+        return u.protocol === 'http:' && ['localhost', '127.0.0.1', '0.0.0.0'].includes(u.hostname);
+    } catch (e) {
+        return false;
+    }
+}
+
+function ensureStatusDot(el) {
+    let dot = el.querySelector(':scope > .port-dot');
+    if (!dot) {
+        dot = document.createElement('span');
+        dot.className = 'port-dot';
+        dot.setAttribute('aria-hidden', 'true');
+        el.classList.add('has-port-dot');
+        el.appendChild(dot);
+    }
+    return dot;
+}
+
+async function refreshPortStatus() {
+    const section = document.getElementById('localhost-section');
+    if (!section) return;
+    const targets = [];
+    section.querySelectorAll('a[href]').forEach(a => {
+        if (isLocalUrl(a.href)) targets.push({ el: a, url: a.href });
+    });
+    const customContainer = document.getElementById('custom-links-localhost');
+    if (customContainer) {
+        Array.from(customContainer.children).forEach((card, i) => {
+            const link = (customLinks.localhost || [])[i];
+            if (link && isLocalUrl(link.url)) targets.push({ el: card, url: link.url });
+        });
+    }
+    const origins = [...new Set(targets.map(t => new URL(t.url).origin))];
+    const results = await Promise.all(origins.map(async o => [o, await probeUrl(o + '/')]));
+    results.forEach(([o, up]) => portStatusCache.set(o, up));
+    targets.forEach(({ el, url }) => {
+        const up = portStatusCache.get(new URL(url).origin);
+        const dot = ensureStatusDot(el);
+        dot.classList.toggle('port-up', up === true);
+        dot.classList.toggle('port-down', up === false);
+        dot.title = up ? 'Running' : 'Not running';
+        el.setAttribute('aria-label', `${el.getAttribute('title') || el.textContent.replace(/\s+/g, ' ').trim()} — ${up ? 'running' : 'not running'}`);
+    });
+}
+
+let portStatusTimer = null;
+function startPortStatusPolling() {
+    refreshPortStatus();
+    if (portStatusTimer) clearInterval(portStatusTimer);
+    portStatusTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') refreshPortStatus();
+    }, 10000);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') refreshPortStatus();
+    });
+}
 
 // TODO List Functionality
 const todoInput = document.getElementById('todo-input');
@@ -432,24 +788,31 @@ function deleteCustomLink(sectionKey, index) {
 
 function createCustomLinkElement(sectionKey, link, index) {
     const card = document.createElement('div');
-    card.className = 'flex items-center p-3 bg-white dark:bg-dark-card rounded-lg border border-gray-200 dark:border-dark-border card-hover group relative cursor-pointer';
+    card.className = 'link-card group';
+    card.setAttribute('role', 'link');
+    card.tabIndex = 0;
+    card.title = link.title;
     card.addEventListener('click', () => window.open(link.url, '_blank'));
+    card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') window.open(link.url, '_blank');
+    });
 
-    const iconWrap = document.createElement('div');
-    iconWrap.className = 'w-10 h-10 bg-indigo-100 dark:bg-indigo-900/20 rounded-lg flex items-center justify-center mr-3 shrink-0';
-    iconWrap.innerHTML = '<i class="fas fa-link text-primary"></i>';
+    const iconWrap = document.createElement('span');
+    iconWrap.className = 'brand-box';
+    iconWrap.innerHTML = '<i class="fas fa-link text-xs"></i>';
 
-    const textWrap = document.createElement('div');
-    textWrap.className = 'flex-1 min-w-0';
+    const textWrap = document.createElement('span');
+    textWrap.className = 'min-w-0 flex-1';
 
-    const titleEl = document.createElement('p');
-    titleEl.className = 'font-medium text-gray-900 dark:text-white truncate';
+    const titleEl = document.createElement('span');
+    titleEl.className = 'link-title';
     titleEl.textContent = link.title;
 
-    const urlEl = document.createElement('p');
-    urlEl.className = 'text-sm text-gray-500 dark:text-gray-400 truncate';
+    const urlEl = document.createElement('span');
+    urlEl.className = 'link-sub';
     try {
-        urlEl.textContent = new URL(link.url).hostname;
+        const u = new URL(link.url);
+        urlEl.textContent = isLocalUrl(link.url) && u.port ? `:${u.port}` : u.hostname;
     } catch (e) {
         urlEl.textContent = link.url;
     }
@@ -458,8 +821,9 @@ function createCustomLinkElement(sectionKey, link, index) {
     textWrap.appendChild(urlEl);
 
     const deleteBtn = document.createElement('button');
-    deleteBtn.className = 'opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-700 ml-2 transition-opacity shrink-0';
+    deleteBtn.className = 'opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-700 ml-1 transition-opacity shrink-0';
     deleteBtn.title = 'Remove link';
+    deleteBtn.setAttribute('aria-label', `Remove ${link.title}`);
     deleteBtn.innerHTML = '<i class="fas fa-times text-xs"></i>';
     deleteBtn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -478,7 +842,7 @@ function renderCustomLinks(sectionKey) {
     container.innerHTML = '';
     (customLinks[sectionKey] || []).forEach((link, index) => {
         container.appendChild(createCustomLinkElement(sectionKey, link, index));
-    });
+    });    if (sectionKey === 'localhost' && typeof refreshPortStatus === 'function') refreshPortStatus();
 }
 
 function renderAllCustomLinks() {
@@ -941,22 +1305,62 @@ if (pauseBtn) pauseBtn.addEventListener('click', pauseTimer);
 if (resetBtn) resetBtn.addEventListener('click', resetTimer);
 
 // Keyboard Shortcuts
+const shortcutsModal = document.getElementById('shortcuts-modal');
+function setShortcutsModal(open) {
+    if (!shortcutsModal) return;
+    shortcutsModal.classList.toggle('hidden', !open);
+    shortcutsModal.classList.toggle('flex', open);
+}
+const closeShortcutsBtn = document.getElementById('close-shortcuts');
+if (closeShortcutsBtn) closeShortcutsBtn.addEventListener('click', () => setShortcutsModal(false));
+if (shortcutsModal) {
+    shortcutsModal.addEventListener('click', (e) => {
+        if (e.target === shortcutsModal) setShortcutsModal(false);
+    });
+}
+
 document.addEventListener('keydown', (e) => {
-    // Ctrl+K for search focus
-    if (e.ctrlKey && e.key === 'k') {
+    const interactiveTags = ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'];
+    const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || e.target.isContentEditable;
+
+    // Ctrl+K / Cmd+K: command palette
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         searchBar.focus();
+        searchBar.select();
+        return;
     }
 
-    // Ctrl+Shift+T for theme toggle
-    if (e.ctrlKey && e.shiftKey && e.key === 'T') {
+    // Alt+Shift+D: toggle theme. (Ctrl+Shift+T is reserved by Chrome for
+    // "reopen closed tab" and never reaches the page.) e.code is used because
+    // on macOS Option+Shift+D produces a different e.key character.
+    if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyD') {
         e.preventDefault();
         themeToggle.click();
+        return;
+    }
+
+    if (e.key === 'Escape' && shortcutsModal && !shortcutsModal.classList.contains('hidden')) {
+        setShortcutsModal(false);
+        return;
+    }
+
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+
+    // "/" focuses the palette, "?" shows the shortcut help
+    if (e.key === '/') {
+        e.preventDefault();
+        searchBar.focus();
+        return;
+    }
+    if (e.key === '?') {
+        e.preventDefault();
+        setShortcutsModal(true);
+        return;
     }
 
     // Space for timer toggle (when not interacting with a focusable UI element)
-    const interactiveTags = ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'A'];
-    if (e.key === ' ' && !interactiveTags.includes(e.target.tagName) && !e.target.isContentEditable) {
+    if (e.key === ' ' && !interactiveTags.includes(e.target.tagName)) {
         e.preventDefault();
         if (isRunning) {
             pauseTimer();
@@ -1204,6 +1608,9 @@ document.addEventListener('DOMContentLoaded', () => {
             normalizeCustomLinks();
             renderAllCustomLinks();
         });
+
+        // Localhost dev-server status dots
+        startPortStatusPolling();
 
         // Initialize particles with delay to ensure libraries are loaded
         setTimeout(() => {
